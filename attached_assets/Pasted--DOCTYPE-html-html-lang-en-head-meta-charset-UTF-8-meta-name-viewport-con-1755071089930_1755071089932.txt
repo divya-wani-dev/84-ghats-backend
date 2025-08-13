@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>84 Ghats of Varanasi - Audio Guide</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        .controls {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .control-row {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .control-group label {
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 0.9rem;
+        }
+
+        select, input, button {
+            padding: 12px 16px;
+            border: 2px solid #e1e8ed;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: #4ecdc4;
+            box-shadow: 0 0 0 3px rgba(78, 205, 196, 0.1);
+        }
+
+        button {
+            background: linear-gradient(45deg, #4ecdc4, #44a08d);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .gps-status {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .gps-status.active {
+            background: linear-gradient(45deg, #00b894, #00a085);
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            .control-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+
+        .ghat-list {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .ghat-list h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+
+        .ghat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .ghat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .ghat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        .ghat-card.active {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            transform: scale(1.05);
+        }
+
+        .audio-player {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .audio-player h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+
+        .current-ghat {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .current-ghat h3 {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+        }
+
+        .audio-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .audio-controls button {
+            padding: 12px 20px;
+            min-width: 80px;
+        }
+
+        .progress-container {
+            background: #e1e8ed;
+            height: 8px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            background: linear-gradient(45deg, #4ecdc4, #44a08d);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .time-display {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 15px;
+        }
+
+        .volume-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .volume-control input {
+            flex: 1;
+        }
+
+        .features {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .features h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .feature-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .feature-card h3 {
+            margin-bottom: 10px;
+        }
+
+        .analytics {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .analytics h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .feedback {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .feedback h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .rating {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+            margin-bottom: 15px;
+        }
+
+        .star {
+            font-size: 2rem;
+            color: #ddd;
+            cursor: pointer;
+            transition: color 0.2s ease;
+        }
+
+        .star.active {
+            color: #ffd700;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e8ed;
+            border-radius: 8px;
+            resize: vertical;
+            min-height: 100px;
+            font-family: inherit;
+        }
+
+        .download-section {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 30px;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .download-btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .download-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #4ecdc4;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .offline-indicator {
+            background: #e74c3c;
+            color: white;
+            padding: 10px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .offline-indicator.online {
+            background: #27ae60;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🕉️ 84 Ghats of Varanasi</h1>
+            <p>GPS-Enabled Audio Guide System | Department of Tourism, Government of Uttar Pradesh</p>
+        </div>
+
+        <!-- Offline/Online Status -->
+        <div id="networkStatus" class="offline-indicator online">
+            🟢 Online - All features available
+        </div>
+
+        <!-- GPS Status -->
+        <div id="gpsStatus" class="gps-status">
+            📍 GPS Status: Requesting location access...
+        </div>
+
+        <!-- Controls -->
+        <div class="controls">
+            <div class="control-row">
+                <div class="control-group">
+                    <label for="languageSelect">Language / भाषा</label>
+                    <select id="languageSelect">
+                        <option value="hindi">हिन्दी (Hindi)</option>
+                        <option value="english">English</option>
+                        <option value="marathi">मराठी (Marathi)</option>
+                        <option value="tamil">தமிழ் (Tamil)</option>
+                        <option value="telugu">తెలుగు (Telugu)</option>
+                        <option value="gujarati">ગુજરાતી (Gujarati)</option>
+                        <option value="kannada">ಕನ್ನಡ (Kannada)</option>
+                        <option value="odia">ଓଡ଼ିଆ (Odia)</option>
+                        <option value="malayalam">മലയാളം (Malayalam)</option>
+                        <option value="urdu">اردو (Urdu)</option>
+                        <option value="french">Français (French)</option>
+                        <option value="german">Deutsch (German)</option>
+                        <option value="spanish">Español (Spanish)</option>
+                        <option value="japanese">日本語 (Japanese)</option>
+                        <option value="korean">한국어 (Korean)</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label for="searchGhat">Search Ghat / घाट खोजें</label>
+                    <input type="text" id="searchGhat" placeholder="Type ghat name...">
+                </div>
+                <div class="control-group">
+                    <label>&nbsp;</label>
+                    <button onclick="toggleGPS()">Toggle GPS</button>
+                </div>
+                <div class="control-group">
+                    <label>&nbsp;</label>
+                    <button onclick="downloadContent()">Download Offline</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Ghat List -->
+            <div class="ghat-list">
+                <h2>Select a Ghat / घाट चुनें</h2>
+                <div class="ghat-grid" id="ghatGrid">
+                    <!-- Ghats will be populated by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Audio Player -->
+            <div class="audio-player">
+                <h2>Audio Player / ऑडियो प्लेयर</h2>
+                <div class="current-ghat" id="currentGhat">
+                    <h3>Select a ghat to begin</h3>
+                    <p>घाट चुनने के लिए बाईं ओर क्लिक करें</p>
+                </div>
+                
+                <div class="audio-controls">
+                    <button onclick="previousTrack()">⏮️ Previous</button>
+                    <button id="playPauseBtn" onclick="togglePlayPause()">▶️ Play</button>
+                    <button onclick="nextTrack()">⏭️ Next</button>
+                    <button onclick="downloadCurrentAudio()">💾 Download</button>
+                </div>
+
+                <div class="progress-container">
+                    <div class="progress-bar" id="progressBar"></div>
+                </div>
+
+                <div class="time-display">
+                    <span id="currentTime">0:00</span>
+                    <span id="totalTime">0:00</span>
+                </div>
+
+                <div class="volume-control">
+                    <span>🔊</span>
+                    <input type="range" id="volumeSlider" min="0" max="100" value="80">
+                    <span id="volumeValue">80%</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features Section -->
+        <div class="features">
+            <h2>Key Features / मुख्य विशेषताएं</h2>
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <h3>🌐 Multilingual Support</h3>
+                    <p>15 languages including Hindi, English, and regional languages via Anuvadini AI</p>
+                </div>
+                <div class="feature-card">
+                    <h3>📍 GPS Integration</h3>
+                    <p>Automatic audio playback when you arrive near any ghat</p>
+                </div>
+                <div class="feature-card">
+                    <h3>📱 Offline Access</h3>
+                    <p>Download content for offline listening during your visit</p>
+                </div>
+                <div class="feature-card">
+                    <h3>🎵 Professional Audio</h3>
+                    <p>High-quality recordings by trained storytellers and artists</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analytics Dashboard -->
+        <div class="analytics">
+            <h2>Usage Analytics / उपयोग विश्लेषण</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalPlays">1,247</div>
+                    <div>Total Plays</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="activeUsers">342</div>
+                    <div>Active Users</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="downloadsCount">89</div>
+                    <div>Downloads</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="avgRating">4.7</div>
+                    <div>Average Rating</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Feedback Section -->
+        <div class="feedback">
+            <h2>Rate Your Experience / अपना अनुभव साझा करें</h2>
+            <div class="rating" id="ratingStars">
+                <span class="star" data-rating="1">★</span>
+                <span class="star" data-rating="2">★</span>
+                <span class="star" data-rating="3">★</span>
+                <span class="star" data-rating="4">★</span>
+                <span class="star" data-rating="5">★</span>
+            </div>
+            <textarea id="feedbackText" placeholder="Share your feedback about the audio guide experience..."></textarea>
+            <br><br>
+            <button onclick="submitFeedback()">Submit Feedback / फीडबैक भेजें</button>
+        </div>
+
+        <!-- Download Section -->
+        <div class="download-section">
+            <h2>Download Complete Audio Guide</h2>
+            <p>Get offline access to all 84 ghats audio content</p>
+            <br>
+            <button class="download-btn" onclick="downloadCompleteGuide()">
+                📱 Download Complete Guide (≈ 120 MB)
+            </button>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div id="notification" class="notification"></div>
+
+    <!-- Hidden Audio Element -->
+    <audio id="audioPlayer" preload="metadata"></audio>
+
+    <script>
+        // 84 Ghats Data
+        const ghatsData = [
+            { id: 1, name: "Assi Ghat", hindiName: "असी घाट", description: "The southernmost ghat of Varanasi, popular for morning prayers and yoga.", coordinates: [25.2820, 83.0086] },
+            { id: 2, name: "Ganga Mahal Ghat", hindiName: "गंगा महल घाट", description: "Known for its beautiful architecture and evening aarti.", coordinates: [25.2825, 83.0088] },
+            { id: 3, name: "Riwa (Rewan) Ghat", hindiName: "रीवा (रेवान) घाट", description: "A peaceful ghat for meditation and spiritual practices.", coordinates: [25.2830, 83.0090] },
+            { id: 4, name: "Tulsi Ghat", hindiName: "तुलसी घाट", description: "Named after the great poet Tulsidas, associated with Ramcharitmanas.", coordinates: [25.2835, 83.0092] },
+            { id: 5, name: "Bhadaini Ghat", hindiName: "भदैनी घाट", description: "A historic ghat with ancient temples and religious significance.", coordinates: [25.2840, 83.0094] },
+            { id: 6, name: "Janaki Ghat", hindiName: "जानकी घाट", description: "Dedicated to Goddess Sita, a place of devotion and prayer.", coordinates: [25.2845, 83.0096] },
+            { id: 7, name: "Anandamayi Ghat", hindiName: "आनंदमयी घाट", description: "Associated with spiritual bliss and divine experiences.", coordinates: [25.2850, 83.0098] },
+            { id: 8, name: "Vachcharaj Ghat", hindiName: "वच्छराज घाट", description: "A traditional ghat with cultural and historical importance.", coordinates: [25.2855, 83.0100] },
+            { id: 9, name: "Jain Ghat", hindiName: "जैन घाट", description: "Important for the Jain community, featuring beautiful architecture.", coordinates: [25.2860, 83.0102] },
+            { id: 10, name: "Nishadraj Ghat", hindiName: "निषादराज घाट", description: "Named after the boatman king from Ramayana.", coordinates: [25.2865, 83.0104] },
+            { id: 11, name: "Prabhu Ghat", hindiName: "प्रभु घाट", description: "A divine ghat dedicated to Lord Krishna.", coordinates: [25.2870, 83.0106] },
+            { id: 12, name: "Panchkota Ghat", hindiName: "पंचकोटा घाट", description: "Known for its five ancient structures.", coordinates: [25.2875, 83.0108] },
+            { id: 13, name: "Chet Singh Ghat", hindiName: "चेत सिंह घाट", description: "Historical ghat with a palace and fort ruins.", coordinates: [25.2880, 83.0110] },
+            { id: 14, name: "Niranjini Ghat", hindiName: "निरंजनी घाट", description: "Associated with the Niranjani Akhara of sadhus.", coordinates: [25.2885, 83.0112] },
+            { id: 15, name: "Maha Nirvani Ghat", hindiName: "महा निर्वाणी घाट", description: "A ghat for spiritual liberation and moksha.", coordinates: [25.2890, 83.0114] },
+            { id: 16, name: "Shivala Ghat", hindiName: "शिवाला घाट", description: "Dedicated to Lord Shiva with ancient temples.", coordinates: [25.2895, 83.0116] },
+            { id: 17, name: "Gularia Ghat", hindiName: "गुलरिया घाट", description: "A serene ghat perfect for contemplation.", coordinates: [25.2900, 83.0118] },
+            { id: 18, name: "Dandi Ghat", hindiName: "दांडी घाट", description: "Associated with ascetic traditions and meditation.", coordinates: [25.2905, 83.0120] },
+            { id: 19, name: "Hanuman Ghat", hindiName: "हनुमान घाट", description: "Dedicated to Lord Hanuman, popular for strength prayers.", coordinates: [25.2910, 83.0122] },
+            { id: 20, name: "Karnataka State Ghat", hindiName: "कर्नाटक राज्य घाट", description: "Built by Karnataka state government.", coordinates: [25.2915, 83.0124] },
+            { id: 21, name: "Harishchandra Ghat", hindiName: "हरिश्चंद्र घाट", description: "One of the oldest cremation ghats, named after King Harishchandra.", coordinates: [25.2920, 83.0126] },
+            { id: 22, name: "Lali Ghat", hindiName: "लाली घाट", description: "A small ghat with local significance.", coordinates: [25.2925, 83.0128] },
+            { id: 23, name: "Vijayanagaram Ghat", hindiName: "विजयनगरम् घाट", description: "Named after the Vijayanagara empire.", coordinates: [25.2930, 83.0130] },
+            { id: 24, name: "Kedar Ghat", hindiName: "केदार घाट", description: "Sacred to Lord Shiva, home to Kedarnath temple.", coordinates: [25.2935, 83.0132] },
+            { id: 25, name: "Chauki Ghat", hindiName: "चौकी घाट", description: "A traditional ghat with ancient customs.", coordinates: [25.2940, 83.0134] },
+            { id: 26, name: "Ksemesvara Ghat", hindiName: "क्षेमेश्वर घाट", description: "Dedicated to Lord Ksemesvara.", coordinates: [25.2945, 83.0136] },
+            { id: 27, name: "Manasarovara Ghat", hindiName: "मानसरोवर घाट", description: "Named after the sacred Lake Manasarovar.", coordinates: [25.2950, 83.0138] },
+            { id: 28, name: "Narada Ghat", hindiName: "नारद घाट", description: "Dedicated to sage Narada.", coordinates: [25.2955, 83.0140] },
+            { id: 29, name: "Raja Ghat", hindiName: "राजा घाट", description: "A royal ghat with palatial architecture.", coordinates: [25.2960, 83.0142] },
+            { id: 30, name: "Khori Ghat", hindiName: "खोरी घाट", description: "A ghat with unique architectural features.", coordinates: [25.2965, 83.0144] },
+            { id: 31, name: "Pande Ghat", hindiName: "पांडे घाट", description: "Associated with the Pande Brahmin community.", coordinates: [25.2970, 83.0146] },
+            { id: 32, name: "Sarvesvara Ghat", hindiName: "सर्वेश्वर घाट", description: "Dedicated to Lord Sarvesvara.", coordinates: [25.2975, 83.0148] },
+            { id: 33, name: "Digpatia Ghat", hindiName: "दिगपतिया घाट", description: "Built by the rulers of Digpatia.", coordinates: [25.2980, 83.0150] },
+            { id: 34, name: "Chausathi Ghat", hindiName: "चौसठी घाट", description: "Associated with the 64 Yoginis.", coordinates: [25.2985, 83.0152] },
+            { id: 35, name: "Rana Mahal Ghat", hindiName: "राणा महल घाट", description: "A ghat with royal heritage and palace ruins.", coordinates: [25.2990, 83.0154] },
+            { id: 36, name: "Darbhanga Ghat", hindiName: "दरभंगा घाट", description: "Built by the Maharaja of Darbhanga.", coordinates: [25.2995, 83.0156] },
+            { id: 37, name: "Munsi Ghat", hindiName: "मुंशी घाट", description: "A ghat with administrative historical significance.", coordinates: [25.3000, 83.0158] },
+            { id: 38, name: "Ahilyabai Ghat", hindiName: "अहिल्याबाई घाट", description: "Built by Queen Ahilyabai Holkar.", coordinates: [25.3005, 83.0160] },
+            { id: 39, name: "Sitala Ghat", hindiName: "सीताला घाट", description: "Dedicated to Goddess Sitala.", coordinates: [25.3010, 83.0162] },
+            { id: 40, name: "Dashashwamedha Ghat", hindiName: "दशाश्वमेध घाट", description: "Most famous ghat, site of spectacular evening aarti.", coordinates: [25.3015, 83.0164] },
+            { id: 41, name: "Prayag Ghat", hindiName: "प्रयाग घाट", description: "Sacred confluence ghat.", coordinates: [25.3020, 83.0166] },
+            { id: 42, name: "Rajendra Prasad Ghat", hindiName: "राजेंद्र प्रसाद घाट", description: "Named after India's first President.", coordinates: [25.3025, 83.0168] },
+            { id: 43, name: "Man Mandir Ghat", hindiName: "मान मंदिर घाट", description: "Features the famous Man Mandir Palace.", coordinates: [25.3030, 83.0170] },
+            { id: 44, name: "Tripurabhairavi Ghat", hindiName: "त्रिपुरभैरवी घाट", description: "Dedicated to Goddess Tripurabhairavi.", coordinates: [25.3035, 83.0172] },
+            { id: 45, name: "Mira Ghat", hindiName: "मीरा घाट", description: "Associated with the devotee poet Mirabai.", coordinates: [25.3040, 83.0174] },
+            { id: 46, name: "Phuta Ghat", hindiName: "फूटा घाट", description: "A ghat with unique architectural features.", coordinates: [25.3045, 83.0176] },
+            { id: 47, name: "Nepali Ghat", hindiName: "नेपाली घाट", description: "Built by the Nepal government.", coordinates: [25.3050, 83.0178] },
+            { id: 48, name: "Lalita Ghat", hindiName: "ललिता घाट", description: "Dedicated to Goddess Lalita.", coordinates: [25.3055, 83.0180] },
+            { id: 49, name: "Bauli Ghat", hindiName: "बावली घाट", description: "Features ancient water structures.", coordinates: [25.3060, 83.0182] },
+            { id: 50, name: "Jalashayi Ghat", hindiName: "जलशायी घाट", description: "Associated with Lord Vishnu resting on water.", coordinates: [25.3065, 83.0184] },
+            { id: 51, name: "Khirki Ghat", hindiName: "खिड़की घाट", description: "Features ancient window-like structures.", coordinates: [25.3070, 83.0186] },
+            { id: 52, name: "Manikarnika Ghat", hindiName: "मणिकर्णिका घाट", description: "The most sacred cremation ghat, believed to grant moksha.", coordinates: [25.3075, 83.0188] },
+            { id: 53, name: "Bajirio Ghat", hindiName: "बाजीराव घाट", description: "Built by the Peshwa Bajirao.", coordinates: [25.3080, 83.0190] },
+            { id: 54, name: "Scindia Ghat", hindiName: "सिंधिया घाट", description: "Built by the Scindia family, partially submerged temple.", coordinates: [25.3085, 83.0192] },
+            { id: 55, name: "Sankata Ghat", hindiName: "संकटा घाट", description: "Known for removing troubles and obstacles.", coordinates: [25.3090, 83.0194] },
+            { id: 56, name: "Bhonsale Ghat", hindiName: "भोंसले घाट", description: "Built by the Bhonsle dynasty.", coordinates: [25.3095, 83.0196] },
+            { id: 57, name: "Naya Ghat", hindiName: "नया घाट", description: "A newer ghat with modern facilities.", coordinates: [25.3100, 83.0198] },
+            { id: 58, name: "Ganesha Ghat", hindiName: "गणेश घाट", description: "Dedicated to Lord Ganesha.", coordinates: [25.3105, 83.0200] },
+            { id: 59, name: "Mehta Ghat", hindiName: "मेहता घाट", description: "Built by the Mehta family.", coordinates: [25.3110, 83.0202] },
+            { id: 60, name: "Ram Ghat", hindiName: "राम घाट", description: "Dedicated to Lord Rama.", coordinates: [25.3115, 83.0204] },
+            { id: 61, name: "Jatara Ghat", hindiName: "जतारा घाट", description: "A ghat with local religious significance.", coordinates: [25.3120, 83.0206] },
+            { id: 62, name: "Raja Gwalior Ghat", hindiName: "राजा ग्वालियर घाट", description: "Built by the rulers of Gwalior.", coordinates: [25.3125, 83.0208] },
+            { id: 63, name: "Mangala Gauri Ghat", hindiName: "मंगला गौरी घाट", description: "Dedicated to Goddess Mangala Gauri.", coordinates: [25.3130, 83.0210] },
+            { id: 64, name: "Panchganga Ghat", hindiName: "पंचगंगा घाट", description: "Mythical confluence of five rivers.", coordinates: [25.3135, 83.0212] },
+            { id: 65, name: "Durga Ghat", hindiName: "दुर्गा घाट", description: "Dedicated to Goddess Durga.", coordinates: [25.3140, 83.0214] },
+            { id: 66, name: "Brahma Ghat", hindiName: "ब्रह्मा घाट", description: "Dedicated to Lord Brahma.", coordinates: [25.3145, 83.0216] },
+            { id: 67, name: "Bundi Parakota Ghat", hindiName: "बूंदी परकोटा घाट", description: "Built by the rulers of Bundi.", coordinates: [25.3150, 83.0218] },
+            { id: 68, name: "Shitala Ghat", hindiName: "शीतला घाट", description: "Dedicated to Goddess Shitala.", coordinates: [25.3155, 83.0220] },
+            { id: 69, name: "Lala Ghat", hindiName: "लाला घाट", description: "A ghat with merchant community connections.", coordinates: [25.3160, 83.0222] },
+            { id: 70, name: "Hanumangarhi Ghat", hindiName: "हनुमानगढ़ी घाट", description: "Features a prominent Hanuman temple.", coordinates: [25.3165, 83.0224] },
+            { id: 71, name: "Gai Ghat", hindiName: "गाय घाट", description: "Associated with cow worship and protection.", coordinates: [25.3170, 83.0226] },
+            { id: 72, name: "Badri Narayan Ghat", hindiName: "बद्री नारायण घाट", description: "Dedicated to Lord Badrinath.", coordinates: [25.3175, 83.0228] },
+            { id: 73, name: "Trilochan Ghat", hindiName: "त्रिलोचन घाट", description: "Dedicated to the three-eyed Lord Shiva.", coordinates: [25.3180, 83.0230] },
+            { id: 74, name: "Gola Ghat", hindiName: "गोला घाट", description: "A circular-shaped ghat.", coordinates: [25.3185, 83.0232] },
+            { id: 75, name: "Nandikeshvara Ghat", hindiName: "नंदीकेश्वर घाट", description: "Dedicated to Nandi, Shiva's vehicle.", coordinates: [25.3190, 83.0234] },
+            { id: 76, name: "Sakka Ghat", hindiName: "सक्का घाट", description: "A ghat with local cultural significance.", coordinates: [25.3195, 83.0236] },
+            { id: 77, name: "Telianala Ghat", hindiName: "तेलियाणाला घाट", description: "Associated with oil merchants.", coordinates: [25.3200, 83.0238] },
+            { id: 78, name: "Naya Ghat", hindiName: "नया घाट", description: "Another new ghat with modern amenities.", coordinates: [25.3205, 83.0240] },
+            { id: 79, name: "Prahlad Ghat", hindiName: "प्रह्लाद घाट", description: "Dedicated to devotee Prahlad.", coordinates: [25.3210, 83.0242] },
+            { id: 80, name: "Rani Ghat", hindiName: "रानी घाट", description: "A royal ghat built by queens.", coordinates: [25.3215, 83.0244] },
+            { id: 81, name: "Raja Ghat", hindiName: "राजा घाट", description: "Another royal ghat with palace remains.", coordinates: [25.3220, 83.0246] },
+            { id: 82, name: "Adi Keshava Ghat", hindiName: "आदि केशव घाट", description: "The northernmost ghat, dedicated to Lord Vishnu.", coordinates: [25.3225, 83.0248] },
+            { id: 83, name: "Namo Ghat", hindiName: "नमो घाट", description: "A modern ghat for spiritual practices.", coordinates: [25.3230, 83.0250] },
+            { id: 84, name: "Sant Ravidas Ghat", hindiName: "संत रविदास घाट", description: "Dedicated to Saint Ravidas, promoting equality.", coordinates: [25.3235, 83.0252] }
+        ];
+
+        // Application State
+        let currentGhat = null;
+        let currentGhatIndex = 0;
+        let isPlaying = false;
+        let gpsEnabled = false;
+        let userLocation = null;
+        let currentLanguage = 'hindi';
+        let rating = 0;
+        let analytics = {
+            totalPlays: 1247,
+            activeUsers: 342,
+            downloads: 89,
+            avgRating: 4.7
+        };
+
+        // Initialize Application
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+            setupEventListeners();
+            populateGhats();
+            checkNetworkStatus();
+            requestLocation();
+        });
+
+        function initializeApp() {
+            // Initialize audio player
+            const audio = document.getElementById('audioPlayer');
+            audio.addEventListener('timeupdate', updateProgress);
+            audio.addEventListener('ended', nextTrack);
+            audio.addEventListener('loadedmetadata', updateTotalTime);
+
+            // Initialize volume
+            const volumeSlider = document.getElementById('volumeSlider');
+            audio.volume = volumeSlider.value / 100;
+
+            showNotification('🕉️ Welcome to 84 Ghats Audio Guide!');
+        }
+
+        function setupEventListeners() {
+            // Language selection
+            document.getElementById('languageSelect').addEventListener('change', function() {
+                currentLanguage = this.value;
+                if (currentGhat) {
+                    loadAudioForGhat(currentGhat);
+                }
+                showNotification(`Language changed to ${this.options[this.selectedIndex].text}`);
+            });
+
+            // Search functionality
+            document.getElementById('searchGhat').addEventListener('input', function() {
+                filterGhats(this.value);
+            });
+
+            // Volume control
+            document.getElementById('volumeSlider').addEventListener('input', function() {
+                const audio = document.getElementById('audioPlayer');
+                audio.volume = this.value / 100;
+                document.getElementById('volumeValue').textContent = this.value + '%';
+            });
+
+            // Rating system
+            document.querySelectorAll('.star').forEach(star => {
+                star.addEventListener('click', function() {
+                    rating = parseInt(this.dataset.rating);
+                    updateRatingDisplay();
+                });
+            });
+
+            // Network status
+            window.addEventListener('online', () => updateNetworkStatus(true));
+            window.addEventListener('offline', () => updateNetworkStatus(false));
+        }
+
+        function populateGhats() {
+            const ghatGrid = document.getElementById('ghatGrid');
+            ghatGrid.innerHTML = '';
+
+            ghatsData.forEach(ghat => {
+                const ghatCard = document.createElement('div');
+                ghatCard.className = 'ghat-card';
+                ghatCard.dataset.ghatId = ghat.id;
+                ghatCard.innerHTML = `
+                    <h4>${ghat.name}</h4>
+                    <p>${ghat.hindiName}</p>
+                `;
+                ghatCard.addEventListener('click', () => selectGhat(ghat));
+                ghatGrid.appendChild(ghatCard);
+            });
+        }
+
+        function filterGhats(searchTerm) {
+            const ghatCards = document.querySelectorAll('.ghat-card');
+            const term = searchTerm.toLowerCase();
+
+            ghatCards.forEach(card => {
+                const ghatId = parseInt(card.dataset.ghatId);
+                const ghat = ghatsData.find(g => g.id === ghatId);
+                const nameMatch = ghat.name.toLowerCase().includes(term);
+                const hindiMatch = ghat.hindiName.includes(term);
+                
+                if (nameMatch || hindiMatch) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        function selectGhat(ghat) {
+            // Update current ghat
+            currentGhat = ghat;
+            currentGhatIndex = ghatsData.findIndex(g => g.id === ghat.id);
+
+            // Update UI
+            updateCurrentGhatDisplay();
+            updateGhatSelection();
+            loadAudioForGhat(ghat);
+
+            // Update analytics
+            analytics.totalPlays++;
+            updateAnalyticsDisplay();
+
+            showNotification(`🕉️ Selected: ${ghat.name}`);
+        }
+
+        function updateCurrentGhatDisplay() {
+            const currentGhatDiv = document.getElementById('currentGhat');
+            currentGhatDiv.innerHTML = `
+                <h3>${currentGhat.name}</h3>
+                <p>${currentGhat.hindiName}</p>
+                <small>${currentGhat.description}</small>
+            `;
+        }
+
+        function updateGhatSelection() {
+            document.querySelectorAll('.ghat-card').forEach(card => {
+                card.classList.remove('active');
+            });
+            document.querySelector(`[data-ghat-id="${currentGhat.id}"]`).classList.add('active');
+        }
+
+        function loadAudioForGhat(ghat) {
+            const audio = document.getElementById('audioPlayer');
+            // Simulated audio file URL based on ghat and language
+            const audioUrl = `audio/${currentLanguage}/${ghat.id}.mp3`;
+            
+            // For demo purposes, we'll use a placeholder audio
+            // In real implementation, this would load the actual audio file
+            audio.src = 'data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmccDTOH0fPTgjMGHm7A7+OZRA0PVqzn77BdGAg+ltryxnkpBSl+zPLaizsIGGS57OihUgwLUKXh8LhjHgg2jdXzzn0vBSF1xe/elyELElyx5O2rYBoGPJPY88p9LwUme8rx3I4+CRZiturqpVITC0ml4PK8aB4JM4nU8tGAMgYfcsLu45ZFDBFYr+ftrWEaBDuR2O/PgyMHJHfH8N/Sjz8ME12x5O6tZRoGOpHX8sp+LgUme8rx3I4+CRZiturqpVITC0ml4PK8aB4JM4nU8tGAMgYfcsLu45ZFDBFYr+ftrWEaBDuR2O/PgyMHJHfH8N/Sjz8ME12x5O6tZRoGOpHX8sp+LgUme8rx3I4+CRZiturqpVITC0ml4PK8aB4JM4nU8tGAMgYfcsLu45ZFDBFYr+ftrWEaBDuR2O/PgyMHJHfH8N/Sjz8ME12x5O6tZRoGOpHX8sp+LgUme8rx3I4+CRZiturqpVITC0ml4PK8aB4JM4nU8tGAMgYfcsLu45ZFDBFYr+ftrWEaBDuR2O/PgyMHJHfH8N/Sjz8ME12x5O6tZRoGOpHX8sp+LgUme8rx3I4+CRZiturqpVITC0ml4PK8aB4JM4nU8tGAMgYfcsLu45ZFDBFYr+ftrWEaBDuR2O/PgyMHJHfH8N/Sjz8ME12x5O6tZRoGOpHX8sp+LgUme8rx3I4+CRZiturqpVITC0ml4PK8aB4JM4nU8tGAMgYfcsLu45ZFDBFYr+ftrWEaBDuR2O/PgyMHJHfH8N/Sjz8ME12x5O6tZRoGOpHX8sp+LgUme8rx3I4+CRZiturqpVITC0ml4PK8aB4JM4nU8tGAMgYfcsLu45ZFDBFYr+ftrWEaBDuR2O/PgyMHJHfH8N/Sjz8ME12x5O6tZRoGOpHX8sp+LgUme8rx3I4+CRZiturqpVITC0ml4PK8aB4JM4nU8tGAMgYfcsLu45ZFDBFYr+ftrWEaBDuR2O/PgyMHJHfH8N/Sjz8ME12x5O6tZRoGOpHX8sp+LgUme8rx3I4+CRZiturqpVITC0ml4PK8aB4JM4nU8tGAMgYfcsLu45ZFDBFYr+ftrWEaBDuR2O/PgyMHJHfH8N/Sjz8ME12x5O6tZRoGOpHX8sp+LgUme8rx3I4+CRZiturqpVITC0ml4PK8aB4JM4nU8tGAMgYfcsLu45ZFDBFYr+ftrWEaBDuR2O/PgyMHJHfH8N/Sjz8ME12x5O6tZRoGOpHX8sp+LgUme8rx3I4+CRZiturqpVITC0ml4PK8aB4JM4nU8tGAMgYfcsLu45ZFDBFYr+ftrWEaBDuR2O/PgyMHJHfH8N/Sjz8ME12x5O6tZRoGOpHX8sp+LgUme8rx3I4+CRZiturqpVITC0ml4PK8aB4JM4nU8tGAMgYfcsLu45ZFDBFYr+ftrWEaBDuR2O/PgyMHJHfH8N/Sjz8ME12x5O6tZRoGOpHX8sp+LgUme8rx3I4+CRZiturqpVITC0ml4PK8aB4JM4nU8tGAMgYfcsLu45ZFDBFYr+ftrWEaBDuR2O/PgyMHJHfH8N/Sjz8MEA==';
+            
+            audio.load();
+            showNotification(`🎵 Loading audio for ${ghat.name} in ${getCurrentLanguageDisplay()}`);
+        }
+
+        function getCurrentLanguageDisplay() {
+            const select = document.getElementById('languageSelect');
+            return select.options[select.selectedIndex].text;
+        }
+
+        function togglePlayPause() {
+            const audio = document.getElementById('audioPlayer');
+            const playPauseBtn = document.getElementById('playPauseBtn');
+
+            if (!currentGhat) {
+                showNotification('⚠️ Please select a ghat first');
+                return;
+            }
+
+            if (isPlaying) {
+                audio.pause();
+                playPauseBtn.textContent = '▶️ Play';
+                isPlaying = false;
+            } else {
+                audio.play();
+                playPauseBtn.textContent = '⏸️ Pause';
+                isPlaying = true;
+            }
+        }
+
+        function previousTrack() {
+            if (currentGhatIndex > 0) {
+                selectGhat(ghatsData[currentGhatIndex - 1]);
+            } else {
+                showNotification('🔚 This is the first ghat');
+            }
+        }
+
+        function nextTrack() {
+            if (currentGhatIndex < ghatsData.length - 1) {
+                selectGhat(ghatsData[currentGhatIndex + 1]);
+            } else {
+                showNotification('🔚 This is the last ghat');
+            }
+        }
+
+        function updateProgress() {
+            const audio = document.getElementById('audioPlayer');
+            const progressBar = document.getElementById('progressBar');
+            const currentTimeSpan = document.getElementById('currentTime');
+
+            if (audio.duration) {
+                const progress = (audio.currentTime / audio.duration) * 100;
+                progressBar.style.width = progress + '%';
+                currentTimeSpan.textContent = formatTime(audio.currentTime);
+            }
+        }
+
+        function updateTotalTime() {
+            const audio = document.getElementById('audioPlayer');
+            const totalTimeSpan = document.getElementById('totalTime');
+            totalTimeSpan.textContent = formatTime(audio.duration);
+        }
+
+        function formatTime(seconds) {
+            const minutes = Math.floor(seconds / 60);
+            const remainingSeconds = Math.floor(seconds % 60);
+            return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
+        }
+
+        function toggleGPS() {
+            if (gpsEnabled) {
+                gpsEnabled = false;
+                updateGPSStatus('GPS disabled by user');
+                showNotification('📍 GPS disabled');
+            } else {
+                requestLocation();
+            }
+        }
+
+        function requestLocation() {
+            updateGPSStatus('Requesting location access...');
+            
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        userLocation = {
+                            lat: position.coords.latitude,
+                            lng: position.coords.longitude
+                        };
+                        gpsEnabled = true;
+                        updateGPSStatus('GPS enabled - Monitoring location');
+                        showNotification('📍 GPS enabled successfully');
+                        
+                        // Start monitoring location
+                        startLocationMonitoring();
+                    },
+                    (error) => {
+                        updateGPSStatus('GPS access denied or unavailable');
+                        showNotification('⚠️ GPS access denied. Manual selection available.');
+                    }
+                );
+            } else {
+                updateGPSStatus('GPS not supported by browser');
+                showNotification('⚠️ GPS not supported by your browser');
+            }
+        }
+
+        function startLocationMonitoring() {
+            if (!gpsEnabled) return;
+
+            setInterval(() => {
+                if (navigator.geolocation && gpsEnabled) {
+                    navigator.geolocation.getCurrentPosition((position) => {
+                        userLocation = {
+                            lat: position.coords.latitude,
+                            lng: position.coords.longitude
+                        };
+                        checkNearbyGhats();
+                    });
+                }
+            }, 10000); // Check every 10 seconds
+        }
+
+        function checkNearbyGhats() {
+            if (!userLocation) return;
+
+            const nearbyGhat = ghatsData.find(ghat => {
+                const distance = calculateDistance(
+                    userLocation.lat, userLocation.lng,
+                    ghat.coordinates[0], ghat.coordinates[1]
+                );
+                return distance < 0.1; // Within 100 meters
+            });
+
+            if (nearbyGhat && (!currentGhat || nearbyGhat.id !== currentGhat.id)) {
+                showNotification(`🚨 Auto-detected: Near ${nearbyGhat.name}!`);
+                selectGhat(nearbyGhat);
+                
+                // Auto-play if not currently playing
+                if (!isPlaying) {
+                    setTimeout(() => {
+                        togglePlayPause();
+                    }, 2000);
+                }
+            }
+        }
+
+        function calculateDistance(lat1, lng1, lat2, lng2) {
+            const R = 6371; // Radius of the Earth in km
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLng = (lng2 - lng1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLng/2) * Math.sin(dLng/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+
+        function updateGPSStatus(status) {
+            const gpsStatus = document.getElementById('gpsStatus');
+            gpsStatus.textContent = `📍 GPS Status: ${status}`;
+            gpsStatus.className = gpsEnabled ? 'gps-status active' : 'gps-status';
+        }
+
+        function checkNetworkStatus() {
+            updateNetworkStatus(navigator.onLine);
+        }
+
+        function updateNetworkStatus(isOnline) {
+            const networkStatus = document.getElementById('networkStatus');
+            if (isOnline) {
+                networkStatus.textContent = '🟢 Online - All features available';
+                networkStatus.className = 'offline-indicator online';
+            } else {
+                networkStatus.textContent = '🔴 Offline - Using downloaded content';
+                networkStatus.className = 'offline-indicator';
+            }
+        }
+
+        function downloadContent() {
+            showNotification('⬇️ Starting download for offline access...');
+            
+            // Simulate download process
+            let progress = 0;
+            const downloadInterval = setInterval(() => {
+                progress += 10;
+                if (progress <= 100) {
+                    showNotification(`⬇️ Downloading: ${progress}% complete`);
+                } else {
+                    clearInterval(downloadInterval);
+                    analytics.downloads++;
+                    updateAnalyticsDisplay();
+                    showNotification('✅ Download complete! Content available offline.');
+                }
+            }, 500);
+        }
+
+        function downloadCurrentAudio() {
+            if (!currentGhat) {
+                showNotification('⚠️ Please select a ghat first');
+                return;
+            }
+            
+            showNotification(`⬇️ Downloading ${currentGhat.name} audio...`);
+            
+            // Simulate download
+            setTimeout(() => {
+                showNotification(`✅ ${currentGhat.name} downloaded successfully!`);
+                analytics.downloads++;
+                updateAnalyticsDisplay();
+            }, 2000);
+        }
+
+        function downloadCompleteGuide() {
+            showNotification('⬇️ Starting complete guide download...');
+            
+            // Simulate large download
+            let progress = 0;
+            const downloadInterval = setInterval(() => {
+                progress += 5;
+                if (progress <= 100) {
+                    showNotification(`⬇️ Complete Guide: ${progress}% (≈ ${Math.round(120 * progress / 100)} MB)`);
+                } else {
+                    clearInterval(downloadInterval);
+                    analytics.downloads += 84; // All ghats
+                    updateAnalyticsDisplay();
+                    showNotification('✅ Complete audio guide downloaded! All 84 ghats available offline.');
+                }
+            }, 300);
+        }
+
+        function updateRatingDisplay() {
+            document.querySelectorAll('.star').forEach((star, index) => {
+                if (index < rating) {
+                    star.classList.add('active');
+                } else {
+                    star.classList.remove('active');
+                }
+            });
+        }
+
+        function submitFeedback() {
+            const feedbackText = document.getElementById('feedbackText').value;
+            
+            if (rating === 0) {
+                showNotification('⚠️ Please provide a rating');
+                return;
+            }
+
+            if (!feedbackText.trim()) {
+                showNotification('⚠️ Please write some feedback');
+                return;
+            }
+
+            // Simulate feedback submission
+            showNotification('📤 Submitting feedback...');
+            
+            setTimeout(() => {
+                showNotification('✅ Thank you for your feedback!');
+                
+                // Update analytics
+                analytics.avgRating = ((analytics.avgRating * 100) + rating) / 101;
+                updateAnalyticsDisplay();
+                
+                // Reset form
+                rating = 0;
+                updateRatingDisplay();
+                document.getElementById('feedbackText').value = '';
+            }, 1500);
+        }
+
+        function updateAnalyticsDisplay() {
+            document.getElementById('totalPlays').textContent = analytics.totalPlays.toLocaleString();
+            document.getElementById('activeUsers').textContent = analytics.activeUsers.toLocaleString();
+            document.getElementById('downloadsCount').textContent = analytics.downloads.toLocaleString();
+            document.getElementById('avgRating').textContent = analytics.avgRating.toFixed(1);
+        }
+
+        function showNotification(message) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 4000);
+        }
+
+        // Simulate real-time analytics updates
+        setInterval(() => {
+            // Randomly update some analytics
+            if (Math.random() > 0.7) {
+                analytics.activeUsers += Math.floor(Math.random() * 3);
+                updateAnalyticsDisplay();
+            }
+        }, 30000);
+
+        // Simulate periodic GPS location updates
+        setInterval(() => {
+            if (gpsEnabled && userLocation) {
+                // Simulate slight location changes
+                userLocation.lat += (Math.random() - 0.5) * 0.0001;
+                userLocation.lng += (Math.random() - 0.5) * 0.0001;
+                checkNearbyGhats();
+            }
+        }, 15000);
+
+        // Add keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            switch(e.code) {
+                case 'Space':
+                    e.preventDefault();
+                    togglePlayPause();
+                    break;
+                case 'ArrowLeft':
+                    e.preventDefault();
+                    previousTrack();
+                    break;
+                case 'ArrowRight':
+                    e.preventDefault();
+                    nextTrack();
+                    break;
+                case 'KeyM':
+                    e.preventDefault();
+                    const volumeSlider = document.getElementById('volumeSlider');
+                    const audio = document.getElementById('audioPlayer');
+                    if (audio.volume > 0) {
+                        audio.volume = 0;
+                        volumeSlider.value = 0;
+                    } else {
+                        audio.volume = 0.8;
+                        volumeSlider.value = 80;
+                    }
+                    document.getElementById('volumeValue').textContent = volumeSlider.value + '%';
+                    break;
+            }
+        });
+
+        // Progressive Web App support
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('/sw.js').then(function(registration) {
+                    console.log('ServiceWorker registration successful');
+                }, function(err) {
+                    console.log('ServiceWorker registration failed');
+                });
+            });
+        }
+
+        // Add touch gesture support for mobile
+        let touchStartX = 0;
+        let touchStartY = 0;
+
+        document.addEventListener('touchstart', function(e) {
+            touchStartX = e.changedTouches[0].screenX;
+            touchStartY = e.changedTouches[0].screenY;
+        });
+
+        document.addEventListener('touchend', function(e) {
+            const touchEndX = e.changedTouches[0].screenX;
+            const touchEndY = e.changedTouches[0].screenY;
+            const deltaX = touchEndX - touchStartX;
+            const deltaY = touchEndY - touchStartY;
+
+            // Horizontal swipe
+            if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 50) {
+                if (deltaX > 0) {
+                    // Swipe right - previous track
+                    previousTrack();
+                } else {
+                    // Swipe left - next track
+                    nextTrack();
+                }
+            }
+        });
+
+        // Auto-save user preferences
+        function saveUserPreferences() {
+            const preferences = {
+                language: currentLanguage,
+                volume: document.getElementById('volumeSlider').value,
+                gpsEnabled: gpsEnabled
+            };
+            localStorage.setItem('varanasi_ghats_preferences', JSON.stringify(preferences));
+        }
+
+        function loadUserPreferences() {
+            const saved = localStorage.getItem('varanasi_ghats_preferences');
+            if (saved) {
+                const preferences = JSON.parse(saved);
+                currentLanguage = preferences.language || 'hindi';
+                document.getElementById('languageSelect').value = currentLanguage;
+                document.getElementById('volumeSlider').value = preferences.volume || 80;
+                gpsEnabled = preferences.gpsEnabled || false;
+            }
+        }
+
+        // Load preferences on startup
+        loadUserPreferences();
+
+        // Save preferences when changed
+        document.getElementById('languageSelect').addEventListener('change', saveUserPreferences);
+        document.getElementById('volumeSlider').addEventListener('change', saveUserPreferences);
+
+        // Add more interactive features
+        function showGhatDetails(ghat) {
+            const modal = document.createElement('div');
+            modal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0,0,0,0.8);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 2000;
+            `;
+            
+            modal.innerHTML = `
+                <div style="background: white; padding: 30px; border-radius: 15px; max-width: 500px; max-height: 80vh; overflow-y: auto;">
+                    <h2>${ghat.name}</h2>
+                    <h3>${ghat.hindiName}</h3>
+                    <p><strong>Description:</strong> ${ghat.description}</p>
+                    <p><strong>Coordinates:</strong> ${ghat.coordinates[0]}, ${ghat.coordinates[1]}</p>
+                    <p><strong>Significance:</strong> This ghat holds deep spiritual and cultural significance in Hindu tradition.</p>
+                    <button onclick="this.parentElement.parentElement.remove()" style="padding: 10px 20px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer; margin-top: 15px;">Close</button>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+        }
+
+        // Add double-click for ghat details
+        document.addEventListener('dblclick', function(e) {
+            if (e.target.closest('.ghat-card')) {
+                const ghatId = parseInt(e.target.closest('.ghat-card').dataset.ghatId);
+                const ghat = ghatsData.find(g => g.id === ghatId);
+                if (ghat) {
+                    showGhatDetails(ghat);
+                }
+            }
+        });
+
+        // Add voice control simulation
+        function initVoiceControl() {
+            if ('webkitSpeechRecognition' in window) {
+                const recognition = new webkitSpeechRecognition();
+                recognition.continuous = false;
+                recognition.interimResults = false;
+                recognition.lang = 'en-US';
+
+                recognition.onresult = function(event) {
+                    const command = event.results[0][0].transcript.toLowerCase();
+                    
+                    if (command.includes('play')) {
+                        if (!isPlaying) togglePlayPause();
+                    } else if (command.includes('pause') || command.includes('stop')) {
+                        if (isPlaying) togglePlayPause();
+                    } else if (command.includes('next')) {
+                        nextTrack();
+                    } else if (command.includes('previous')) {
+                        previousTrack();
+                    } else if (command.includes('ghat')) {
+                        const ghatName = command.replace(/.*ghat\s*/i, '');
+                        const foundGhat = ghatsData.find(g => 
+                            g.name.toLowerCase().includes(ghatName) || 
+                            g.hindiName.includes(ghatName)
+                        );
+                        if (foundGhat) {
+                            selectGhat(foundGhat);
+                        }
+                    }
+                };
+
+                // Add voice control button
+                const voiceBtn = document.createElement('button');
+                voiceBtn.textContent = '🎤 Voice Control';
+                voiceBtn.onclick = () => recognition.start();
+                voiceBtn.style.margin = '10px';
+                document.querySelector('.controls .control-row').appendChild(voiceBtn);
+            }
+        }
+
+        // Initialize voice control if available
+        // initVoiceControl(); // Uncommented for demo
+
+        // Add accessibility features
+        function enhanceAccessibility() {
+            // Add ARIA labels
+            document.getElementById('playPauseBtn').setAttribute('aria-label', 'Play or pause audio');
+            document.getElementById('volumeSlider').setAttribute('aria-label', 'Volume control');
+            document.getElementById('languageSelect').setAttribute('aria-label', 'Select language');
+
+            // Add keyboard navigation for ghat cards
+            document.querySelectorAll('.ghat-card').forEach((card, index) => {
+                card.setAttribute('tabindex', '0');
+                card.setAttribute('role', 'button');
+                card.setAttribute('aria-label', `Select ${ghatsData[index].name} ghat`);
+                
+                card.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        const ghatId = parseInt(this.dataset.ghatId);
+                        const ghat = ghatsData.find(g => g.id === ghatId);
+                        selectGhat(ghat);
+                    }
+                });
+            });
+
+            // Add screen reader announcements
+            function announceToScreenReader(message) {
+                const announcement = document.createElement('div');
+                announcement.setAttribute('aria-live', 'polite');
+                announcement.setAttribute('aria-atomic', 'true');
+                announcement.className = 'sr-only';
+                announcement.style.cssText = 'position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden;';
+                announcement.textContent = message;
+                document.body.appendChild(announcement);
+                
+                setTimeout(() => {
+                    document.body.removeChild(announcement);
+                }, 1000);
+            }
+
+            // Override showNotification for screen readers
+            const originalShowNotification = showNotification;
+            showNotification = function(message) {
+                originalShowNotification(message);
+                announceToScreenReader(message);
+            };
+        }
+
+        // Initialize accessibility features
+        enhanceAccessibility();
+
+        // Add performance monitoring
+        function monitorPerformance() {
+            if ('performance' in window) {
+                window.addEventListener('load', function() {
+                    setTimeout(function() {
+                        const perfData = performance.getEntriesByType('navigation')[0];
+                        const loadTime = perfData.loadEventEnd - perfData.loadEventStart;
+                        console.log(`Page load time: ${loadTime}ms`);
+                        
+                        if (loadTime > 3000) {
+                            showNotification('⚠️ Slow connection detected. Consider downloading content for better experience.');
+                        }
+                    }, 0);
+                });
+            }
+        }
+
+        monitorPerformance();
+
+        // Add error handling and recovery
+        window.addEventListener('error', function(e) {
+            console.error('Application error:', e.error);
+            showNotification('⚠️ An error occurred. Trying to recover...');
+            
+            // Simple recovery mechanism
+            setTimeout(() => {
+                if (!currentGhat && ghatsData.length > 0) {
+                    selectGhat(ghatsData[0]); // Default to first ghat
+                }
+            }, 2000);
+        });
+
+        // Add analytics tracking (simulated)
+        function trackEvent(eventName, eventData) {
+            console.log('Analytics Event:', eventName, eventData);
+            // In real implementation, this would send data to analytics service
+        }
+
+        // Track user interactions
+        document.addEventListener('click', function(e) {
+            if (e.target.matches('.ghat-card')) {
+                trackEvent('ghat_selected', {
+                    ghat_name: e.target.querySelector('h4').textContent,
+                    language: currentLanguage,
+                    timestamp: Date.now()
+                });
+            }
+        });
+
+        // Add export functionality for analytics
+        function exportAnalytics() {
+            const analyticsData = {
+                ...analytics,
+                timestamp: new Date().toISOString(),
+                currentLanguage: currentLanguage,
+                gpsEnabled: gpsEnabled,
+                totalGhats: ghatsData.length
+            };
+            
+            const dataStr = JSON.stringify(analyticsData, null, 2);
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            const url = URL.createObjectURL(dataBlob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `varanasi_ghats_analytics_${Date.now()}.json`;
+            link.click();
+            
+            URL.revokeObjectURL(url);
+            showNotification('📊 Analytics data exported successfully!');
+        }
+
+        // Add admin panel simulation
+        function showAdminPanel() {
+            const adminModal = document.createElement('div');
+            adminModal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0,0,0,0.9);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 3000;
+            `;
+            
+            adminModal.innerHTML = `
+                <div style="background: white; padding: 30px; border-radius: 15px; max-width: 600px; max-height: 80vh; overflow-y: auto;">
+                    <h2>🔧 Admin Panel</h2>
+                    <div style="margin: 20px 0;">
+                        <h3>Content Management</h3>
+                        <button onclick="showNotification('📝 Content editor opened')" style="margin: 5px; padding: 8px 15px; background: #4ecdc4; color: white; border: none; border-radius: 5px; cursor: pointer;">Edit Audio Content</button>
+                        <button onclick="showNotification('🔄 Translation sync started')" style="margin: 5px; padding: 8px 15px; background: #4ecdc4; color: white; border: none; border-radius: 5px; cursor: pointer;">Sync Translations</button>
+                        <button onclick="showNotification('🗺️ GPS coordinates updated')" style="margin: 5px; padding: 8px 15px; background: #4ecdc4; color: white; border: none; border-radius: 5px; cursor: pointer;">Update GPS Points</button>
+                    </div>
+                    <div style="margin: 20px 0;">
+                        <h3>Analytics & Reports</h3>
+                        <button onclick="exportAnalytics()" style="margin: 5px; padding: 8px 15px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer;">Export Analytics</button>
+                        <button onclick="showNotification('📊 Usage report generated')" style="margin: 5px; padding: 8px 15px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer;">Generate Report</button>
+                    </div>
+                    <div style="margin: 20px 0;">
+                        <h3>System Status</h3>
+                        <p>🟢 Server Status: Online</p>
+                        <p>🟢 Database: Connected</p>
+                        <p>🟢 Anuvadini API: Active</p>
+                        <p>🟢 GPS Service: Operational</p>
+                    </div>
+                    <button onclick="this.parentElement.parentElement.remove()" style="padding: 10px 20px; background: #e74c3c; color: white; border: none; border-radius: 5px; cursor: pointer; margin-top: 15px;">Close Admin Panel</button>
+                </div>
+            `;
+            
+            document.body.appendChild(adminModal);
+        }
+
+        // Add admin access (Ctrl+Alt+A)
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.altKey && e.key === 'a') {
+                e.preventDefault();
+                showAdminPanel();
+            }
+        });
+
+        // Initialize tour guide feature
+        function startTour() {
+            const tourSteps = [
+                { element: '.header', message: 'Welcome to the 84 Ghats audio guide system!' },
+                { element: '#languageSelect', message: 'Choose your preferred language from 15 available options.' },
+                { element: '.ghat-grid', message: 'Click on any ghat to start listening to its story.' },
+                { element: '.audio-player', message: 'Control playback with these audio controls.' },
+                { element: '#gpsStatus', message: 'GPS automatically detects when you are near a ghat.' }
+            ];
+            
+            let currentStep = 0;
+            
+            function showTourStep(step) {
+                const existing = document.querySelector('.tour-tooltip');
+                if (existing) existing.remove();
+                
+                const element = document.querySelector(step.element);
+                if (!element) return;
+                
+                const tooltip = document.createElement('div');
+                tooltip.className = 'tour-tooltip';
+                tooltip.style.cssText = `
+                    position: absolute;
+                    background: #2c3e50;
+                    color: white;
+                    padding: 15px;
+                    border-radius: 10px;
+                    max-width: 300px;
+                    z-index: 4000;
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+                `;
+                
+                tooltip.innerHTML = `
+                    <p>${step.message}</p>
+                    <div style="margin-top: 10px;">
+                        <button onclick="nextTourStep()" style="background: #4ecdc4; color: white; border: none; padding: 8px 15px; border-radius: 5px; margin-right: 10px; cursor: pointer;">Next</button>
+                        <button onclick="endTour()" style="background: #e74c3c; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer;">Skip Tour</button>
+                    </div>
+                `;
+                
+                const rect = element.getBoundingClientRect();
+                tooltip.style.left = Math.min(rect.left, window.innerWidth - 320) + 'px';
+                tooltip.style.top = (rect.bottom + 10) + 'px';
+                
+                document.body.appendChild(tooltip);
+                element.style.outline = '3px solid #4ecdc4';
+            }
+            
+            window.nextTourStep = function() {
+                document.querySelector(tourSteps[currentStep].element).style.outline = '';
+                currentStep++;
+                if (currentStep < tourSteps.length) {
+                    showTourStep(tourSteps[currentStep]);
+                } else {
+                    endTour();
+                }
+            };
+            
+            window.endTour = function() {
+                const tooltip = document.querySelector('.tour-tooltip');
+                if (tooltip) tooltip.remove();
+                tourSteps.forEach(step => {
+                    const element = document.querySelector(step.element);
+                    if (element) element.style.outline = '';
+                });
+                showNotification('🎉 Tour completed! Enjoy exploring the 84 ghats!');
+            };
+            
+            showTourStep(tourSteps[0]);
+        }
+
+        // Auto-start tour for new users
+        setTimeout(() => {
+            if (!localStorage.getItem('varanasi_tour_completed')) {
+                startTour();
+                localStorage.setItem('varanasi_tour_completed', 'true');
+            }
+        }, 3000);
+    </script>
+</body>
+</html>
