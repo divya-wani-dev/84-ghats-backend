@@ -221,134 +221,143 @@ export default function TourismBooking({ ghatId, ghatName }: TourismBookingProps
   }
 
   return (
-    <div className="w-full max-w-6xl mx-auto p-6 space-y-6" data-testid="tourism-booking-container">
-      {/* Header */}
-      <div className="glass-effect rounded-xl p-6">
-        <h2 className="text-3xl font-bold sacred-text mb-2">
+    <div className="container-professional space-y-8" data-testid="tourism-booking-container">
+      {/* Professional Header */}
+      <div className="professional-card section-padding fade-in">
+        <h2 className="text-display text-4xl lg:text-5xl mb-4 bg-gradient-to-r from-blue-400 via-purple-400 to-indigo-400 bg-clip-text text-transparent">
           Local Tourism Services
         </h2>
-        <p className="text-white/80">
-          {ghatName ? `Services near ${ghatName}` : 'Discover authentic Varanasi experiences and book local services'}
+        <p className="text-body text-lg text-white/80 max-w-2xl">
+          {ghatName ? `Premium services and experiences near ${ghatName}` : 'Discover authentic Varanasi experiences with verified local partners and seamless booking'}
         </p>
       </div>
 
-      {/* Service Type Tabs */}
+      {/* Professional Service Type Navigation */}
       <Tabs value={selectedType} onValueChange={setSelectedType} className="w-full">
-        <TabsList className="glass-effect grid grid-cols-6 w-full max-w-4xl mx-auto">
+        <TabsList className="professional-card grid grid-cols-6 w-full max-w-5xl mx-auto p-2">
           {serviceTypes.map((type) => (
             <TabsTrigger 
               key={type.id} 
               value={type.id}
-              className="flex items-center gap-2 text-sm"
+              className="flex items-center gap-2 text-sm font-medium rounded-lg px-4 py-3 transition-all duration-200 data-[state=active]:bg-blue-500/20 data-[state=active]:text-blue-400"
               data-testid={`tab-${type.id}`}
             >
-              <span>{type.icon}</span>
-              <span className="hidden sm:inline">{type.label}</span>
+              <span className="text-lg">{type.icon}</span>
+              <span className="hidden sm:inline text-caption">{type.label}</span>
             </TabsTrigger>
           ))}
         </TabsList>
 
-        <TabsContent value={selectedType} className="mt-6">
+        <TabsContent value={selectedType} className="mt-8">
           {error ? (
-            <Card className="glass-effect border-red-500/30">
-              <CardContent className="p-6 text-center">
-                <p className="text-red-400">{error}</p>
+            <Card className="professional-card border-red-500/30">
+              <CardContent className="section-padding text-center">
+                <div className="text-6xl mb-4">⚠️</div>
+                <h3 className="text-heading text-xl mb-2 text-red-400">Service Unavailable</h3>
+                <p className="text-body text-red-400/80 mb-6">{error}</p>
                 <Button 
                   onClick={fetchTourismServices} 
-                  className="mt-4 divine-button"
+                  className="btn-primary"
                   data-testid="button-retry"
                 >
-                  Try Again
+                  Retry Connection
                 </Button>
               </CardContent>
             </Card>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredServices.map((service) => (
-                <Card key={service.id} className="divine-card">
-                  <CardHeader>
+            <div className="grid-professional grid-3-col">
+              {filteredServices.map((service, index) => (
+                <Card key={service.id} className="professional-card slide-up group" style={{ animationDelay: `${index * 0.1}s` }}>
+                  <CardHeader className="section-padding pb-4">
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
-                        <CardTitle className="text-white flex items-center gap-2">
+                        <CardTitle className="text-heading text-xl text-white flex items-center gap-3 mb-2">
                           {service.name}
                           {service.verified && (
-                            <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30">
-                              Verified
+                            <Badge className="badge-success">
+                              ✓ Verified
                             </Badge>
                           )}
                         </CardTitle>
-                        <div className="flex items-center gap-1 mt-1">
-                          <Star className="h-4 w-4 text-yellow-400 fill-current" />
-                          <span className="text-yellow-400 font-medium">{service.rating}</span>
-                          <span className="text-white/60 text-sm ml-2 capitalize">
+                        <div className="flex items-center gap-2 mb-1">
+                          <div className="flex items-center gap-1">
+                            <Star className="h-4 w-4 text-yellow-400 fill-current" />
+                            <span className="text-yellow-400 font-semibold">{service.rating}</span>
+                          </div>
+                          <span className="text-white/40">•</span>
+                          <Badge className="badge-professional capitalize text-xs">
                             {service.type.replace('-', ' ')}
-                          </span>
+                          </Badge>
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="text-emerald-400 font-bold text-lg">
+                        <div className="text-heading text-2xl font-bold bg-gradient-to-r from-emerald-400 to-green-400 bg-clip-text text-transparent">
                           ₹{service.price.amount.toLocaleString()}
                         </div>
-                        <div className="text-white/60 text-sm">
+                        <div className="text-caption text-white/60">
                           per {service.price.per}
                         </div>
                       </div>
                     </div>
                   </CardHeader>
 
-                  <CardContent className="space-y-4">
-                    <CardDescription className="text-white/80">
+                  <CardContent className="section-padding pt-0 space-y-6">
+                    <CardDescription className="text-body text-white/80 leading-relaxed">
                       {service.description}
                     </CardDescription>
 
-                    <div className="space-y-2">
-                      <div className="flex items-start gap-2">
-                        <MapPin className="h-4 w-4 text-blue-400 mt-0.5 flex-shrink-0" />
-                        <span className="text-white/70 text-sm">{service.location.address}</span>
-                      </div>
-                      
-                      {service.location.nearbyGhats.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mt-2">
-                          {service.location.nearbyGhats.slice(0, 2).map((ghat) => (
-                            <Badge key={ghat} className="bg-blue-500/20 text-blue-400 text-xs">
-                              {ghat}
-                            </Badge>
-                          ))}
-                          {service.location.nearbyGhats.length > 2 && (
-                            <Badge className="bg-blue-500/20 text-blue-400 text-xs">
-                              +{service.location.nearbyGhats.length - 2} more
-                            </Badge>
+                    <div className="space-y-4">
+                      <div className="flex items-start gap-3">
+                        <MapPin className="h-5 w-5 text-blue-400 mt-0.5 flex-shrink-0" />
+                        <div>
+                          <span className="text-body text-white/90">{service.location.address}</span>
+                          {service.location.nearbyGhats.length > 0 && (
+                            <div className="flex flex-wrap gap-2 mt-2">
+                              {service.location.nearbyGhats.slice(0, 2).map((ghat) => (
+                                <Badge key={ghat} className="badge-professional text-xs">
+                                  📍 {ghat}
+                                </Badge>
+                              ))}
+                              {service.location.nearbyGhats.length > 2 && (
+                                <Badge className="badge-professional text-xs">
+                                  +{service.location.nearbyGhats.length - 2} more locations
+                                </Badge>
+                              )}
+                            </div>
                           )}
                         </div>
-                      )}
+                      </div>
                     </div>
 
-                    <div className="flex flex-wrap gap-1">
-                      {service.amenities.slice(0, 3).map((amenity) => (
-                        <Badge key={amenity} className="bg-purple-500/20 text-purple-400 text-xs">
-                          {amenity}
-                        </Badge>
-                      ))}
-                      {service.amenities.length > 3 && (
-                        <Badge className="bg-purple-500/20 text-purple-400 text-xs">
-                          +{service.amenities.length - 3}
-                        </Badge>
-                      )}
+                    <div className="space-y-2">
+                      <p className="text-caption text-white/60 font-medium">Key Features</p>
+                      <div className="flex flex-wrap gap-2">
+                        {service.amenities.slice(0, 4).map((amenity) => (
+                          <Badge key={amenity} className="bg-purple-500/20 text-purple-400 border border-purple-500/30 text-xs">
+                            ✨ {amenity}
+                          </Badge>
+                        ))}
+                        {service.amenities.length > 4 && (
+                          <Badge className="bg-purple-500/20 text-purple-400 border border-purple-500/30 text-xs">
+                            +{service.amenities.length - 4} more
+                          </Badge>
+                        )}
+                      </div>
                     </div>
                   </CardContent>
 
-                  <CardFooter className="space-y-3">
-                    <div className="flex gap-2 w-full">
+                  <CardFooter className="section-padding pt-0 space-y-4">
+                    <div className="grid grid-cols-2 gap-3 w-full">
                       {service.contact.phone && (
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="flex-1 glass-effect hover:bg-emerald-500/20"
+                          className="btn-secondary text-sm"
                           onClick={() => window.location.href = `tel:${service.contact.phone}`}
                           data-testid={`button-call-${service.id}`}
                         >
-                          <Phone className="h-4 w-4 mr-1" />
-                          Call
+                          <Phone className="h-4 w-4 mr-2" />
+                          Call Now
                         </Button>
                       )}
                       
@@ -356,23 +365,27 @@ export default function TourismBooking({ ghatId, ghatName }: TourismBookingProps
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="flex-1 glass-effect hover:bg-blue-500/20"
+                          className="btn-secondary text-sm"
                           onClick={() => window.open(service.contact.website, '_blank')}
                           data-testid={`button-website-${service.id}`}
                         >
-                          <ExternalLink className="h-4 w-4 mr-1" />
-                          Visit
+                          <ExternalLink className="h-4 w-4 mr-2" />
+                          Website
                         </Button>
                       )}
                     </div>
 
                     <Button
-                      className="w-full divine-button"
+                      className={`w-full font-semibold py-3 rounded-xl transition-all duration-300 ${
+                        service.availability 
+                          ? 'btn-primary shadow-lg hover:shadow-xl transform hover:-translate-y-0.5' 
+                          : 'bg-gray-500/20 text-gray-400 cursor-not-allowed'
+                      }`}
                       onClick={() => handleBooking(service)}
                       disabled={!service.availability}
                       data-testid={`button-book-${service.id}`}
                     >
-                      {service.availability ? 'Book Now' : 'Not Available'}
+                      {service.availability ? '🎯 Book Experience' : '❌ Currently Unavailable'}
                     </Button>
                   </CardFooter>
                 </Card>

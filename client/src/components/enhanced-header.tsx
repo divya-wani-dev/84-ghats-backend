@@ -45,7 +45,7 @@ export default function EnhancedHeader() {
           </div>
           
           <div>
-            <h1 className="text-3xl font-bold text-gradient">
+            <h1 className="text-display text-3xl font-bold bg-gradient-to-r from-emerald-400 via-blue-400 to-purple-400 bg-clip-text text-transparent">
               Sacred Ghats of Varanasi
             </h1>
             <p className="text-blue-200 text-sm flex items-center gap-2 mt-1">

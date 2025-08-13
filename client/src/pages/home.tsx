@@ -37,9 +37,9 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-sacred-blue via-sacred-purple to-indigo-900 font-inter relative">
+    <div className="min-h-screen bg-gradient-to-br from-blue-900 via-purple-900 to-indigo-900 font-inter relative">
       <SpiritualBackground />
-      <div className="container mx-auto px-4 py-6 max-w-7xl relative z-10">
+      <div className="container-professional relative z-10 section-padding">
         <EnhancedHeader />
         
         <StatusBar 
@@ -58,18 +58,22 @@ export default function Home() {
           setProximityRange={setProximityRange}
         />
         
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-          <InteractiveMap
-            selectedGhat={selectedGhat}
-            onGhatSelect={handleGhatSelect}
-            userLocation={location}
-          />
+        <div className="grid-professional grid-2-col mb-8">
+          <div className="professional-card slide-up">
+            <InteractiveMap
+              selectedGhat={selectedGhat}
+              onGhatSelect={handleGhatSelect}
+              userLocation={location}
+            />
+          </div>
           
-          <AudioPlayer
-            ghatId={selectedGhat}
-            language={language}
-            userId={userId}
-          />
+          <div className="professional-card slide-up" style={{ animationDelay: '0.2s' }}>
+            <AudioPlayer
+              ghatId={selectedGhat}
+              language={language}
+              userId={userId}
+            />
+          </div>
         </div>
         
         <GhatBrowser
