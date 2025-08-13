@@ -11,7 +11,7 @@ import Feedback from "@/components/feedback";
 import AIChatbot from "@/components/ai-chatbot";
 import SmartRecommendations from "@/components/smart-recommendations";
 import AdvancedFeatures from "@/components/advanced-features";
-import AnimatedBackground from "@/components/animated-background";
+import SpiritualBackground from "@/components/spiritual-background";
 import { useGPS } from "@/hooks/use-gps";
 import { useOffline } from "@/hooks/use-offline";
 import { Phone } from "lucide-react";
@@ -37,7 +37,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-sacred-blue via-sacred-purple to-indigo-900 font-inter relative">
-      <AnimatedBackground />
+      <SpiritualBackground />
       <div className="container mx-auto px-4 py-6 max-w-7xl relative z-10">
         <EnhancedHeader />
         
