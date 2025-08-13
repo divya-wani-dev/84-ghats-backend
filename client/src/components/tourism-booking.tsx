@@ -223,7 +223,7 @@ export default function TourismBooking({ ghatId, ghatName }: TourismBookingProps
   return (
     <div className="container-professional space-y-8" data-testid="tourism-booking-container">
       {/* Professional Header */}
-      <div className="professional-card section-padding fade-in">
+      <div className="professional-card section-padding">
         <h2 className="text-display text-4xl lg:text-5xl mb-4 bg-gradient-to-r from-blue-400 via-purple-400 to-indigo-400 bg-clip-text text-transparent">
           Local Tourism Services
         </h2>
@@ -267,7 +267,7 @@ export default function TourismBooking({ ghatId, ghatName }: TourismBookingProps
           ) : (
             <div className="grid-professional grid-3-col">
               {filteredServices.map((service, index) => (
-                <Card key={service.id} className="professional-card slide-up group" style={{ animationDelay: `${index * 0.1}s` }}>
+                <Card key={service.id} className="professional-card group">
                   <CardHeader className="section-padding pb-4">
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
@@ -376,9 +376,9 @@ export default function TourismBooking({ ghatId, ghatName }: TourismBookingProps
                     </div>
 
                     <Button
-                      className={`w-full font-semibold py-3 rounded-xl transition-all duration-300 ${
+                      className={`w-full font-semibold py-3 rounded-xl ${
                         service.availability 
-                          ? 'btn-primary shadow-lg hover:shadow-xl transform hover:-translate-y-0.5' 
+                          ? 'btn-primary shadow-lg' 
                           : 'bg-gray-500/20 text-gray-400 cursor-not-allowed'
                       }`}
                       onClick={() => handleBooking(service)}

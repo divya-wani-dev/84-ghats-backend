@@ -59,7 +59,7 @@ export default function Home() {
         />
         
         <div className="grid-professional grid-2-col mb-8">
-          <div className="professional-card slide-up">
+          <div className="professional-card">
             <InteractiveMap
               selectedGhat={selectedGhat}
               onGhatSelect={handleGhatSelect}
@@ -67,7 +67,7 @@ export default function Home() {
             />
           </div>
           
-          <div className="professional-card slide-up" style={{ animationDelay: '0.2s' }}>
+          <div className="professional-card">
             <AudioPlayer
               ghatId={selectedGhat}
               language={language}

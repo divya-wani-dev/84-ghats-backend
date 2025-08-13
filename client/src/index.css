@@ -150,37 +150,25 @@
     0 4px 20px rgba(0, 0, 0, 0.08),
     0 1px 3px rgba(0, 0, 0, 0.04),
     inset 0 1px 0 rgba(255, 255, 255, 0.15);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.professional-card:hover {
-  @apply transform -translate-y-1 scale-[1.02];
-  box-shadow: 
-    0 8px 40px rgba(0, 0, 0, 0.12),
-    0 4px 16px rgba(0, 0, 0, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 /* Professional Button System */
 .btn-primary {
   @apply bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 text-white font-medium px-6 py-3 rounded-xl;
-  @apply hover:from-blue-700 hover:via-purple-700 hover:to-indigo-700 transition-all duration-300;
-  @apply shadow-lg hover:shadow-xl transform hover:-translate-y-0.5;
+  @apply shadow-lg;
   font-family: 'DM Sans', sans-serif;
   letter-spacing: 0.01em;
 }
 
 .btn-secondary {
   @apply bg-white/10 dark:bg-black/20 text-white font-medium px-6 py-3 rounded-xl border border-white/20;
-  @apply hover:bg-white/20 hover:border-white/30 transition-all duration-300;
-  @apply backdrop-blur-sm shadow-md hover:shadow-lg transform hover:-translate-y-0.5;
+  @apply backdrop-blur-sm shadow-md;
   font-family: 'DM Sans', sans-serif;
   letter-spacing: 0.01em;
 }
 
 .btn-ghost {
-  @apply text-white/80 hover:text-white font-medium px-4 py-2 rounded-lg;
-  @apply hover:bg-white/10 transition-all duration-200;
+  @apply text-white/80 font-medium px-4 py-2 rounded-lg;
   font-family: 'DM Sans', sans-serif;
 }
 
@@ -221,7 +209,6 @@
   @apply bg-white/10 dark:bg-black/20 border border-white/20 dark:border-white/10 rounded-xl px-4 py-3;
   @apply text-white placeholder-white/60 backdrop-blur-sm;
   @apply focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-transparent;
-  @apply transition-all duration-200;
   font-family: 'Inter', sans-serif;
 }
 
@@ -256,53 +243,20 @@
   @apply bg-red-500/20 text-red-400 border border-red-500/30;
 }
 
-/* Professional Animation Classes */
-.fade-in {
-  animation: fadeIn 0.6s ease-out forwards;
-}
-
-.slide-up {
-  animation: slideUp 0.6s ease-out forwards;
-}
-
+/* Static Professional Classes */
+.fade-in,
+.slide-up,
 .scale-in {
-  animation: scaleIn 0.4s ease-out forwards;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes slideUp {
-  from { 
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to { 
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes scaleIn {
-  from { 
-    opacity: 0;
-    transform: scale(0.95);
-  }
-  to { 
-    opacity: 1;
-    transform: scale(1);
-  }
+  /* Remove all animations - static display only */
 }
 
 /* Professional Loading States */
 .skeleton {
-  @apply bg-white/10 dark:bg-black/20 rounded animate-pulse;
+  @apply bg-white/10 dark:bg-black/20 rounded;
 }
 
 .loading-spinner {
-  @apply border-2 border-white/20 border-t-white rounded-full w-6 h-6 animate-spin;
+  @apply border-2 border-white/20 border-t-white rounded-full w-6 h-6;
 }
 
 @layer components {
