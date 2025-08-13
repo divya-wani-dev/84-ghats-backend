@@ -52,20 +52,23 @@
   --tracking-normal: 0em;
   --spacing: 0.25rem;
   
-  /* Sacred Colors - Enhanced Spiritual Palette */
-  --sacred-blue: hsl(237 68% 70%);
-  --sacred-purple: hsl(250 33% 58%);
-  --sacred-coral: hsl(0 68% 70%);
-  --sacred-turquoise: hsl(174 67% 59%);
-  --sacred-gold: hsl(45 93% 58%);
-  --sacred-saffron: hsl(35 100% 50%);
-  --divine-orange: hsl(24 100% 65%);
-  --spiritual-indigo: hsl(243 75% 59%);
-  --temple-bronze: hsl(30 45% 35%);
-  --ganga-blue: hsl(199 89% 48%);
-  --lotus-pink: hsl(340 82% 75%);
-  --meditation-violet: hsl(270 50% 40%);
-  --enlightenment-gold: hsl(48 100% 67%);
+  /* Modern Spiritual Color Palette - Serene & Elegant */
+  --sacred-blue: hsl(220 70% 65%);        /* Calm ocean blue */
+  --sacred-purple: hsl(280 60% 70%);      /* Soft lavender */
+  --sacred-coral: hsl(15 85% 75%);        /* Warm coral */
+  --sacred-turquoise: hsl(185 80% 65%);   /* Peaceful turquoise */
+  --sacred-gold: hsl(45 90% 70%);         /* Gentle gold */
+  --sacred-saffron: hsl(40 85% 65%);      /* Mellow saffron */
+  --divine-orange: hsl(25 80% 70%);       /* Sunset orange */
+  --spiritual-indigo: hsl(240 65% 65%);   /* Deep sky */
+  --temple-bronze: hsl(35 55% 55%);       /* Warm bronze */
+  --ganga-blue: hsl(200 75% 60%);         /* River blue */
+  --lotus-pink: hsl(330 70% 80%);         /* Gentle pink */
+  --meditation-violet: hsl(265 55% 65%);  /* Calm violet */
+  --enlightenment-gold: hsl(50 85% 75%);  /* Bright gold */
+  --forest-green: hsl(150 60% 55%);       /* Nature green */
+  --sunset-rose: hsl(345 75% 70%);        /* Evening rose */
+  --moonlight-silver: hsl(220 15% 85%);   /* Silver light */
   --dark-slate: hsl(210 25% 8%);
 }
 
@@ -275,22 +278,24 @@
     50% { opacity: 1; transform: scale(1); }
   }
 
-  /* Spiritual glass effects with divine aura */
+  /* Modern Serene Glass Effects */
   .glass-effect {
-    backdrop-filter: blur(25px) saturate(180%);
+    backdrop-filter: blur(28px) saturate(160%);
     background: linear-gradient(135deg, 
-      rgba(255, 215, 0, 0.12) 0%,     /* Golden divine light */
-      rgba(255, 255, 255, 0.08) 25%,  /* Pure white */
-      rgba(255, 69, 0, 0.10) 50%,     /* Sacred orange */
-      rgba(138, 43, 226, 0.08) 75%,   /* Meditation violet */
-      rgba(255, 255, 255, 0.05) 100%); /* Ethereal white */
-    border: 1px solid rgba(255, 215, 0, 0.3);
+      rgba(34, 197, 94, 0.12) 0%,      /* Emerald glow */
+      rgba(255, 255, 255, 0.10) 20%,   /* Pure white */
+      rgba(59, 130, 246, 0.11) 40%,    /* Sky blue */
+      rgba(168, 85, 247, 0.09) 60%,    /* Violet */
+      rgba(251, 146, 60, 0.10) 80%,    /* Amber */
+      rgba(255, 255, 255, 0.06) 100%); /* Ethereal white */
+    border: 1px solid rgba(34, 197, 94, 0.35);
     box-shadow: 
-      0 8px 32px rgba(255, 215, 0, 0.15),
-      0 4px 16px rgba(255, 69, 0, 0.1),
-      inset 0 1px 0 rgba(255, 255, 255, 0.3),
-      inset 0 -1px 0 rgba(255, 215, 0, 0.2);
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      0 10px 35px rgba(34, 197, 94, 0.12),
+      0 5px 18px rgba(59, 130, 246, 0.08),
+      0 3px 10px rgba(168, 85, 247, 0.06),
+      inset 0 1px 0 rgba(255, 255, 255, 0.25),
+      inset 0 -1px 0 rgba(34, 197, 94, 0.15);
+    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
     position: relative;
   }
 
@@ -304,50 +309,54 @@
     border-radius: inherit;
     background: linear-gradient(45deg, 
       transparent 0%, 
-      rgba(255, 215, 0, 0.1) 25%, 
+      rgba(34, 197, 94, 0.08) 25%, 
       transparent 50%, 
-      rgba(255, 69, 0, 0.1) 75%, 
+      rgba(59, 130, 246, 0.08) 75%, 
       transparent 100%);
     opacity: 0;
-    transition: opacity 0.3s ease;
+    transition: opacity 0.4s ease;
     pointer-events: none;
   }
 
   .glass-effect:hover {
-    backdrop-filter: blur(35px) saturate(220%);
+    backdrop-filter: blur(35px) saturate(200%);
     background: linear-gradient(135deg, 
-      rgba(255, 215, 0, 0.18) 0%,     /* Enhanced golden */
-      rgba(255, 255, 255, 0.12) 25%,  /* Brighter white */
-      rgba(255, 69, 0, 0.15) 50%,     /* Enhanced orange */
-      rgba(138, 43, 226, 0.12) 75%,   /* Enhanced violet */
-      rgba(255, 255, 255, 0.08) 100%); /* Enhanced ethereal */
-    border: 1px solid rgba(255, 215, 0, 0.5);
-    transform: translateY(-3px) scale(1.02);
+      rgba(34, 197, 94, 0.18) 0%,      /* Enhanced emerald */
+      rgba(255, 255, 255, 0.14) 20%,   /* Brighter white */
+      rgba(59, 130, 246, 0.16) 40%,    /* Enhanced sky blue */
+      rgba(168, 85, 247, 0.13) 60%,    /* Enhanced violet */
+      rgba(251, 146, 60, 0.15) 80%,    /* Enhanced amber */
+      rgba(255, 255, 255, 0.09) 100%); /* Enhanced ethereal */
+    border: 1px solid rgba(34, 197, 94, 0.55);
+    transform: translateY(-4px) scale(1.025);
     box-shadow: 
-      0 16px 48px rgba(255, 215, 0, 0.25),
-      0 8px 24px rgba(255, 69, 0, 0.15),
-      0 4px 12px rgba(138, 43, 226, 0.1),
-      inset 0 1px 0 rgba(255, 255, 255, 0.4),
-      inset 0 -1px 0 rgba(255, 215, 0, 0.3);
+      0 18px 50px rgba(34, 197, 94, 0.20),
+      0 10px 28px rgba(59, 130, 246, 0.12),
+      0 6px 16px rgba(168, 85, 247, 0.10),
+      0 3px 8px rgba(251, 146, 60, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.35),
+      inset 0 -1px 0 rgba(34, 197, 94, 0.25);
   }
 
   .glass-effect:hover::before {
     opacity: 1;
   }
 
-  /* Enhanced sacred pattern with spiritual motifs */
+  /* Modern Sacred Pattern - Serene & Balanced */
   .sacred-pattern {
     background: linear-gradient(135deg, 
-      #1a1659 0%,    /* Deep spiritual indigo */
-      #2d1b69 15%,   /* Meditation violet */
-      #ff6b35 30%,   /* Divine orange */
-      #f7931e 45%,   /* Sacred saffron */
-      #c71585 60%,   /* Lotus pink */
-      #4169e1 75%,   /* Royal blue */
-      #8a2be2 90%,   /* Blue violet */
-      #191970 100%); /* Midnight blue */
-    background-size: 600% 600%;
-    animation: divinePulse 20s ease infinite;
+      #1e293b 0%,    /* Deep slate */
+      #3730a3 15%,   /* Rich indigo */
+      #059669 25%,   /* Emerald green */
+      #0284c7 35%,   /* Sky blue */
+      #7c3aed 45%,   /* Violet */
+      #db2777 55%,   /* Pink */
+      #ea580c 65%,   /* Orange */
+      #d97706 75%,   /* Amber */
+      #16a34a 85%,   /* Green */
+      #0f172a 100%); /* Deep slate */
+    background-size: 500% 500%;
+    animation: gentlePulse 25s ease infinite;
     position: relative;
   }
 
@@ -359,14 +368,14 @@
     right: 0;
     bottom: 0;
     background-image: 
-      radial-gradient(circle at 15% 15%, rgba(255, 215, 0, 0.2) 0%, transparent 40%),
-      radial-gradient(circle at 85% 85%, rgba(255, 69, 0, 0.2) 0%, transparent 40%),
-      radial-gradient(circle at 85% 15%, rgba(30, 144, 255, 0.2) 0%, transparent 40%),
-      radial-gradient(circle at 15% 85%, rgba(138, 43, 226, 0.2) 0%, transparent 40%),
-      radial-gradient(circle at 50% 50%, rgba(255, 105, 180, 0.1) 0%, transparent 60%),
-      url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffd700' fill-opacity='0.08'%3E%3Ccircle cx='30' cy='30' r='2'/%3E%3Ccircle cx='15' cy='15' r='1'/%3E%3Ccircle cx='45' cy='45' r='1'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+      radial-gradient(circle at 20% 20%, rgba(34, 197, 94, 0.15) 0%, transparent 45%),
+      radial-gradient(circle at 80% 80%, rgba(59, 130, 246, 0.15) 0%, transparent 45%),
+      radial-gradient(circle at 80% 20%, rgba(168, 85, 247, 0.15) 0%, transparent 45%),
+      radial-gradient(circle at 20% 80%, rgba(244, 63, 94, 0.15) 0%, transparent 45%),
+      radial-gradient(circle at 50% 50%, rgba(251, 146, 60, 0.1) 0%, transparent 55%),
+      url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%2334d399' fill-opacity='0.06'%3E%3Ccircle cx='40' cy='40' r='3'/%3E%3Ccircle cx='20' cy='20' r='1.5'/%3E%3Ccircle cx='60' cy='60' r='1.5'/%3E%3Ccircle cx='20' cy='60' r='1'/%3E%3Ccircle cx='60' cy='20' r='1'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
     pointer-events: none;
-    animation: sacredFlow 25s ease-in-out infinite;
+    animation: harmoniousFlow 30s ease-in-out infinite;
   }
 
   .sacred-pattern::after {
@@ -377,29 +386,30 @@
     right: 0;
     bottom: 0;
     background: 
-      linear-gradient(90deg, transparent 0%, rgba(255, 215, 0, 0.03) 50%, transparent 100%),
-      linear-gradient(0deg, transparent 0%, rgba(255, 69, 0, 0.03) 50%, transparent 100%);
-    animation: divineLight 15s ease-in-out infinite;
+      linear-gradient(90deg, transparent 0%, rgba(34, 197, 94, 0.04) 50%, transparent 100%),
+      linear-gradient(45deg, transparent 0%, rgba(59, 130, 246, 0.04) 50%, transparent 100%),
+      linear-gradient(0deg, transparent 0%, rgba(168, 85, 247, 0.03) 50%, transparent 100%);
+    animation: sereneLights 20s ease-in-out infinite;
     pointer-events: none;
   }
 
-  @keyframes divinePulse {
-    0%, 100% { background-position: 0% 50%; filter: hue-rotate(0deg); }
-    25% { background-position: 100% 25%; filter: hue-rotate(90deg); }
-    50% { background-position: 200% 50%; filter: hue-rotate(180deg); }
-    75% { background-position: 300% 75%; filter: hue-rotate(270deg); }
+  @keyframes gentlePulse {
+    0%, 100% { background-position: 0% 50%; filter: hue-rotate(0deg) saturate(1.1); }
+    33% { background-position: 100% 30%; filter: hue-rotate(120deg) saturate(1.2); }
+    66% { background-position: 200% 70%; filter: hue-rotate(240deg) saturate(1.1); }
   }
 
-  @keyframes sacredFlow {
-    0%, 100% { transform: translateX(0) translateY(0) rotate(0deg); opacity: 0.8; }
-    25% { transform: translateX(10px) translateY(-5px) rotate(1deg); opacity: 1; }
-    50% { transform: translateX(-5px) translateY(10px) rotate(-1deg); opacity: 0.9; }
-    75% { transform: translateX(-10px) translateY(-10px) rotate(0.5deg); opacity: 1; }
+  @keyframes harmoniousFlow {
+    0%, 100% { transform: translateX(0) translateY(0) rotate(0deg); opacity: 0.7; }
+    25% { transform: translateX(8px) translateY(-3px) rotate(0.5deg); opacity: 0.9; }
+    50% { transform: translateX(-3px) translateY(8px) rotate(-0.5deg); opacity: 0.8; }
+    75% { transform: translateX(-8px) translateY(-8px) rotate(0.3deg); opacity: 0.9; }
   }
 
-  @keyframes divineLight {
-    0%, 100% { opacity: 0.3; transform: scale(1); }
-    50% { opacity: 0.6; transform: scale(1.05); }
+  @keyframes sereneLights {
+    0%, 100% { opacity: 0.4; transform: scale(1) rotate(0deg); }
+    33% { opacity: 0.6; transform: scale(1.03) rotate(1deg); }
+    66% { opacity: 0.5; transform: scale(0.98) rotate(-0.5deg); }
   }
 
   /* Button hover effects */
@@ -616,59 +626,94 @@
     }
   }
 
-  /* Spiritual component styles */
+  /* Modern Spiritual Component Styles */
   .divine-card {
     background: linear-gradient(135deg, 
-      rgba(255, 215, 0, 0.15) 0%,
-      rgba(255, 69, 0, 0.10) 30%,
-      rgba(138, 43, 226, 0.12) 60%,
-      rgba(255, 255, 255, 0.08) 100%);
-    backdrop-filter: blur(30px) saturate(200%);
-    border: 2px solid rgba(255, 215, 0, 0.4);
+      rgba(34, 197, 94, 0.14) 0%,    /* Emerald */
+      rgba(59, 130, 246, 0.12) 25%,  /* Blue */
+      rgba(168, 85, 247, 0.13) 50%,  /* Violet */
+      rgba(251, 146, 60, 0.11) 75%,  /* Amber */
+      rgba(255, 255, 255, 0.09) 100% /* White */
+    );
+    backdrop-filter: blur(32px) saturate(180%);
+    border: 2px solid rgba(34, 197, 94, 0.4);
     box-shadow: 
-      0 12px 40px rgba(255, 215, 0, 0.2),
-      0 6px 20px rgba(255, 69, 0, 0.15),
-      inset 0 2px 0 rgba(255, 255, 255, 0.3);
-    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+      0 14px 42px rgba(34, 197, 94, 0.18),
+      0 7px 22px rgba(59, 130, 246, 0.12),
+      0 4px 12px rgba(168, 85, 247, 0.10),
+      inset 0 2px 0 rgba(255, 255, 255, 0.25);
+    transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .divine-card:hover {
-    transform: translateY(-5px) scale(1.03);
-    border: 2px solid rgba(255, 215, 0, 0.7);
+    transform: translateY(-6px) scale(1.035);
+    border: 2px solid rgba(34, 197, 94, 0.65);
     box-shadow: 
-      0 20px 60px rgba(255, 215, 0, 0.3),
-      0 10px 30px rgba(255, 69, 0, 0.2),
-      0 5px 15px rgba(138, 43, 226, 0.15),
-      inset 0 2px 0 rgba(255, 255, 255, 0.4);
-    animation: enlightenmentGlow 3s ease-in-out infinite;
+      0 22px 65px rgba(34, 197, 94, 0.25),
+      0 12px 35px rgba(59, 130, 246, 0.18),
+      0 8px 20px rgba(168, 85, 247, 0.15),
+      0 4px 10px rgba(251, 146, 60, 0.12),
+      inset 0 2px 0 rgba(255, 255, 255, 0.35);
+    animation: tranquilGlow 4s ease-in-out infinite;
   }
 
-  /* Sacred text styles */
+  @keyframes tranquilGlow {
+    0%, 100% { 
+      box-shadow: 
+        0 22px 65px rgba(34, 197, 94, 0.25),
+        0 12px 35px rgba(59, 130, 246, 0.18),
+        0 8px 20px rgba(168, 85, 247, 0.15),
+        0 4px 10px rgba(251, 146, 60, 0.12),
+        inset 0 2px 0 rgba(255, 255, 255, 0.35);
+      filter: brightness(1); 
+    }
+    50% { 
+      box-shadow: 
+        0 25px 70px rgba(34, 197, 94, 0.35),
+        0 15px 40px rgba(59, 130, 246, 0.25),
+        0 10px 25px rgba(168, 85, 247, 0.20),
+        0 6px 15px rgba(251, 146, 60, 0.18),
+        inset 0 2px 0 rgba(255, 255, 255, 0.4);
+      filter: brightness(1.1); 
+    }
+  }
+
+  /* Modern Sacred Text Styles */
   .sacred-text {
     background: linear-gradient(135deg, 
-      #FFD700 0%, 
-      #FF4500 30%, 
-      #8A2BE2 60%, 
-      #FF69B4 100%);
+      #22c55e 0%,   /* Emerald */
+      #3b82f6 25%,  /* Blue */
+      #a855f7 50%,  /* Violet */
+      #f43f5e 75%,  /* Rose */
+      #fb923c 100%  /* Amber */
+    );
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
-    background-size: 300% 300%;
-    animation: gradientShift 4s ease infinite;
-    text-shadow: 0 0 30px rgba(255, 215, 0, 0.5);
+    background-size: 250% 250%;
+    animation: harmonicShift 6s ease infinite;
+    filter: drop-shadow(0 0 20px rgba(34, 197, 94, 0.3));
   }
 
-  /* Divine button styles */
+  @keyframes harmonicShift {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+
+  /* Modern Divine Button Styles */
   .divine-button {
     background: linear-gradient(135deg, 
-      rgba(255, 215, 0, 0.8) 0%,
-      rgba(255, 69, 0, 0.9) 50%,
-      rgba(138, 43, 226, 0.8) 100%);
-    border: 1px solid rgba(255, 215, 0, 0.6);
+      rgba(34, 197, 94, 0.85) 0%,   /* Emerald */
+      rgba(59, 130, 246, 0.90) 35%, /* Blue */
+      rgba(168, 85, 247, 0.85) 70%, /* Violet */
+      rgba(251, 146, 60, 0.90) 100% /* Amber */
+    );
+    border: 1px solid rgba(34, 197, 94, 0.6);
     box-shadow: 
-      0 8px 25px rgba(255, 215, 0, 0.3),
-      inset 0 1px 0 rgba(255, 255, 255, 0.3);
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      0 10px 28px rgba(34, 197, 94, 0.25),
+      0 5px 14px rgba(59, 130, 246, 0.15),
+      inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
     position: relative;
     overflow: hidden;
   }
@@ -688,12 +733,24 @@
   }
 
   .divine-button:hover {
-    transform: translateY(-3px) scale(1.05);
+    transform: translateY(-4px) scale(1.06);
     box-shadow: 
-      0 15px 40px rgba(255, 215, 0, 0.4),
-      0 8px 20px rgba(255, 69, 0, 0.3),
-      inset 0 1px 0 rgba(255, 255, 255, 0.4);
-    animation: sacredPulse 2s ease-in-out infinite;
+      0 18px 45px rgba(34, 197, 94, 0.35),
+      0 10px 25px rgba(59, 130, 246, 0.25),
+      0 6px 15px rgba(168, 85, 247, 0.20),
+      inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    animation: serenePulse 2.5s ease-in-out infinite;
+  }
+
+  @keyframes serenePulse {
+    0%, 100% { 
+      transform: translateY(-4px) scale(1.06); 
+      opacity: 1; 
+    }
+    50% { 
+      transform: translateY(-4px) scale(1.08); 
+      opacity: 0.95; 
+    }
   }
 
   .divine-button:hover::before {

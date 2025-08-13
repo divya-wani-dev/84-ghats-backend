@@ -26,92 +26,105 @@ export default function SpiritualBackground() {
       {/* Divine gradient layers */}
       <div className="absolute inset-0 sacred-pattern"></div>
       
-      {/* Floating sacred symbols with time-based positioning */}
+      {/* Floating sacred symbols with harmonious colors */}
       <div className="absolute inset-0">
-        {[...Array(15)].map((_, i) => (
-          <div
-            key={i}
-            className="absolute text-6xl opacity-20 animate-pulse"
-            style={{
-              left: `${5 + (i * 6)}%`,
-              top: `${8 + (i * 5.5)}%`,
-              color: i % 2 === 0 ? '#FFD700' : '#FF4500',
-              animationDelay: `${i * 0.7}s`,
-              animationDuration: `${4 + (i * 0.3)}s`,
-              transform: `rotate(${Math.sin(time.getTime() / 10000 + i) * 15}deg)`,
-              textShadow: '0 0 20px rgba(255, 215, 0, 0.5)',
-            }}
-          >
-            {sacredSymbols[i % sacredSymbols.length]}
-          </div>
-        ))}
+        {[...Array(15)].map((_, i) => {
+          const colors = ['#22c55e', '#3b82f6', '#a855f7', '#f43f5e', '#fb923c'];
+          const shadowColors = ['rgba(34, 197, 94, 0.6)', 'rgba(59, 130, 246, 0.6)', 'rgba(168, 85, 247, 0.6)', 'rgba(244, 63, 94, 0.6)', 'rgba(251, 146, 60, 0.6)'];
+          
+          return (
+            <div
+              key={i}
+              className="absolute text-6xl opacity-25 animate-pulse"
+              style={{
+                left: `${5 + (i * 6)}%`,
+                top: `${8 + (i * 5.5)}%`,
+                color: colors[i % colors.length],
+                animationDelay: `${i * 0.7}s`,
+                animationDuration: `${4 + (i * 0.3)}s`,
+                transform: `rotate(${Math.sin(time.getTime() / 10000 + i) * 15}deg)`,
+                textShadow: `0 0 25px ${shadowColors[i % shadowColors.length]}`,
+                filter: `hue-rotate(${Math.sin(time.getTime() / 20000 + i) * 30}deg)`,
+              }}
+            >
+              {sacredSymbols[i % sacredSymbols.length]}
+            </div>
+          );
+        })}
       </div>
 
-      {/* Time-based divine aura effects */}
+      {/* Time-based serene aura effects */}
       <div
-        className="absolute w-[600px] h-[600px] rounded-full opacity-20 blur-3xl transition-all duration-[3000ms] ease-out"
+        className="absolute w-[600px] h-[600px] rounded-full opacity-25 blur-3xl transition-all duration-3000 ease-out"
         style={{
           left: mousePosition.x - 300,
           top: mousePosition.y - 300,
           background: hour < 6 || hour > 18 
-            ? 'radial-gradient(circle, rgba(138, 43, 226, 0.3) 0%, rgba(25, 25, 112, 0.2) 40%, transparent 70%)'
-            : 'radial-gradient(circle, rgba(255, 215, 0, 0.3) 0%, rgba(255, 69, 0, 0.2) 40%, transparent 70%)',
+            ? 'radial-gradient(circle, rgba(168, 85, 247, 0.25) 0%, rgba(59, 130, 246, 0.15) 40%, transparent 70%)'
+            : 'radial-gradient(circle, rgba(34, 197, 94, 0.25) 0%, rgba(251, 146, 60, 0.15) 40%, transparent 70%)',
         }}
       />
 
-      {/* Smaller following divine light */}
+      {/* Smaller following harmonious light */}
       <div
-        className="absolute w-[300px] h-[300px] rounded-full opacity-30 blur-2xl transition-all duration-1000 ease-out"
+        className="absolute w-[300px] h-[300px] rounded-full opacity-35 blur-2xl transition-all duration-1000 ease-out"
         style={{
           left: mousePosition.x - 150,
           top: mousePosition.y - 150,
-          background: 'radial-gradient(circle, rgba(255, 215, 0, 0.4) 0%, rgba(255, 105, 180, 0.2) 50%, transparent 70%)',
+          background: 'radial-gradient(circle, rgba(34, 197, 94, 0.3) 0%, rgba(168, 85, 247, 0.2) 50%, rgba(59, 130, 246, 0.1) 70%, transparent 80%)',
         }}
       />
 
-      {/* Spiritual energy particles */}
+      {/* Harmonious energy particles */}
       <div className="absolute inset-0">
-        {[...Array(30)].map((_, i) => (
-          <div
-            key={i}
-            className="absolute w-2 h-2 rounded-full opacity-60"
-            style={{
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`,
-              background: ['#FFD700', '#FF4500', '#8A2BE2', '#FF69B4', '#00BFFF'][i % 5],
-              boxShadow: `0 0 10px ${['#FFD700', '#FF4500', '#8A2BE2', '#FF69B4', '#00BFFF'][i % 5]}`,
-              animation: `divineFloat ${4 + Math.random() * 6}s ease-in-out infinite`,
-              animationDelay: `${Math.random() * 3}s`,
-            }}
-          />
-        ))}
+        {[...Array(25)].map((_, i) => {
+          const particleColors = ['#22c55e', '#3b82f6', '#a855f7', '#f43f5e', '#fb923c'];
+          const color = particleColors[i % particleColors.length];
+          
+          return (
+            <div
+              key={i}
+              className="absolute w-1.5 h-1.5 rounded-full opacity-70"
+              style={{
+                left: `${Math.random() * 100}%`,
+                top: `${Math.random() * 100}%`,
+                background: color,
+                boxShadow: `0 0 12px ${color}`,
+                animation: `divineFloat ${5 + Math.random() * 8}s ease-in-out infinite`,
+                animationDelay: `${Math.random() * 4}s`,
+              }}
+            />
+          );
+        })}
       </div>
 
-      {/* Sacred geometry patterns */}
-      <div className="absolute inset-0 opacity-10">
+      {/* Modern sacred geometry patterns */}
+      <div className="absolute inset-0 opacity-12">
         <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice">
           <defs>
-            <pattern id="sacredGeometry" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse">
-              <circle cx="10" cy="10" r="8" fill="none" stroke="#FFD700" strokeWidth="0.5" opacity="0.3"/>
-              <circle cx="10" cy="10" r="4" fill="none" stroke="#FF4500" strokeWidth="0.3" opacity="0.4"/>
-              <polygon points="10,2 18,18 2,18" fill="none" stroke="#8A2BE2" strokeWidth="0.2" opacity="0.3"/>
+            <pattern id="harmoniousGeometry" x="0" y="0" width="25" height="25" patternUnits="userSpaceOnUse">
+              <circle cx="12.5" cy="12.5" r="10" fill="none" stroke="#22c55e" strokeWidth="0.4" opacity="0.4"/>
+              <circle cx="12.5" cy="12.5" r="6" fill="none" stroke="#3b82f6" strokeWidth="0.3" opacity="0.5"/>
+              <circle cx="12.5" cy="12.5" r="3" fill="none" stroke="#a855f7" strokeWidth="0.2" opacity="0.6"/>
+              <polygon points="12.5,3 22,22 3,22" fill="none" stroke="#f43f5e" strokeWidth="0.2" opacity="0.4"/>
+              <path d="M5,5 L20,20 M20,5 L5,20" stroke="#fb923c" strokeWidth="0.15" opacity="0.3"/>
             </pattern>
           </defs>
-          <rect width="100" height="100" fill="url(#sacredGeometry)">
+          <rect width="100" height="100" fill="url(#harmoniousGeometry)">
             <animateTransform
               attributeName="transform"
               type="rotate"
               values="0 50 50; 360 50 50"
-              dur="120s"
+              dur="150s"
               repeatCount="indefinite"
             />
           </rect>
         </svg>
       </div>
 
-      {/* Divine Ganga flow at bottom */}
-      <div className="absolute bottom-0 left-0 right-0 h-40 bg-gradient-to-t from-blue-900/30 via-blue-800/20 to-transparent">
-        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-blue-400/20 to-transparent animate-pulse" />
+      {/* Serene Ganga flow at bottom */}
+      <div className="absolute bottom-0 left-0 right-0 h-40 bg-gradient-to-t from-slate-900/30 via-blue-900/20 to-transparent">
+        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-emerald-400/15 to-transparent animate-pulse" />
         <svg
           className="absolute bottom-0 w-full h-full"
           viewBox="0 0 100 25"
@@ -119,23 +132,34 @@ export default function SpiritualBackground() {
         >
           <path
             d="M0,15 Q25,8 50,15 T100,15 V25 H0 Z"
-            fill="rgba(59, 130, 246, 0.2)"
+            fill="rgba(34, 197, 94, 0.18)"
           >
             <animate
               attributeName="d"
               values="M0,15 Q25,8 50,15 T100,15 V25 H0 Z; M0,15 Q25,18 50,15 T100,15 V25 H0 Z; M0,15 Q25,8 50,15 T100,15 V25 H0 Z"
-              dur="8s"
+              dur="10s"
               repeatCount="indefinite"
             />
           </path>
           <path
             d="M0,18 Q20,12 40,18 T80,18 Q90,20 100,18 V25 H0 Z"
-            fill="rgba(255, 215, 0, 0.1)"
+            fill="rgba(59, 130, 246, 0.12)"
           >
             <animate
               attributeName="d"
               values="M0,18 Q20,12 40,18 T80,18 Q90,20 100,18 V25 H0 Z; M0,18 Q20,22 40,18 T80,18 Q90,16 100,18 V25 H0 Z; M0,18 Q20,12 40,18 T80,18 Q90,20 100,18 V25 H0 Z"
-              dur="6s"
+              dur="7s"
+              repeatCount="indefinite"
+            />
+          </path>
+          <path
+            d="M0,20 Q30,15 60,20 T100,20 V25 H0 Z"
+            fill="rgba(168, 85, 247, 0.08)"
+          >
+            <animate
+              attributeName="d"
+              values="M0,20 Q30,15 60,20 T100,20 V25 H0 Z; M0,20 Q30,23 60,20 T100,20 V25 H0 Z; M0,20 Q30,15 60,20 T100,20 V25 H0 Z"
+              dur="9s"
               repeatCount="indefinite"
             />
           </path>
