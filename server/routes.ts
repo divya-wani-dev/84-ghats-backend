@@ -366,6 +366,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Mount tourism routes
+  const tourismRoutes = await import('./tourism-routes');
+  app.use('/api/tourism', tourismRoutes.default);
+
   const httpServer = createServer(app);
   return httpServer;
 }

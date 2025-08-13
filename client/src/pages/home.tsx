@@ -9,6 +9,7 @@ import Analytics from "@/components/analytics";
 import FeaturesPanel from "@/components/features-panel";
 import Feedback from "@/components/feedback";
 import AIChatbot from "@/components/ai-chatbot";
+import TourismBooking from "@/components/tourism-booking";
 import SmartRecommendations from "@/components/smart-recommendations";
 import AdvancedFeatures from "@/components/advanced-features";
 import SpiritualBackground from "@/components/spiritual-background";
@@ -82,6 +83,12 @@ export default function Home() {
           userLocation={location}
           selectedGhat={selectedGhat}
           onGhatSelect={handleGhatSelect}
+        />
+
+        {/* Tourism Services Integration */}
+        <TourismBooking 
+          ghatId={selectedGhat}
+          ghatName={selectedGhat ? `Ghat ${selectedGhat}` : undefined}
         />
         
         <AdvancedFeatures userLocation={location} />
