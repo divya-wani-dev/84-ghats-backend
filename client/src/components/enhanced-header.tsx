@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { Volume2, Map, Bot, Sparkles, Bell, Settings, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import DarkModeToggle from "@/components/dark-mode-toggle";
+import VoiceSearch from "@/components/voice-search";
 
 export default function EnhancedHeader() {
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -83,6 +85,14 @@ export default function EnhancedHeader() {
 
         {/* Right section - Action buttons */}
         <div className="flex items-center gap-3">
+          <VoiceSearch 
+            onSearch={(query) => {
+              console.log('Voice search:', query);
+              // Handle search functionality here
+            }}
+            placeholder="Search ghats..."
+          />
+
           <Button
             variant="ghost"
             size="sm"
@@ -114,6 +124,8 @@ export default function EnhancedHeader() {
           >
             <Bot className="h-5 w-5 text-white group-hover:text-sacred-saffron transition-colors" />
           </Button>
+
+          <DarkModeToggle />
 
           <Button
             variant="ghost"
