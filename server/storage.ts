@@ -222,6 +222,7 @@ export class MemStorage implements IStorage {
       category: "general",
       isAnonymous: false,
       ...feedbackData,
+      ghatId: feedbackData.ghatId || null,
     };
     this.feedback.set(newFeedback.id, newFeedback);
     return newFeedback;
@@ -233,7 +234,7 @@ export class MemStorage implements IStorage {
 
   async getRecentFeedback(limit: number = 10): Promise<Feedback[]> {
     return Array.from(this.feedback.values())
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0))
       .slice(0, limit);
   }
 

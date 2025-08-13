@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { MapPin, Plus, Minus, Crosshair } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import type { Ghat, UserProgress } from "@shared/schema";
 
 interface InteractiveMapProps {
   selectedGhat: number | null;
@@ -9,16 +10,16 @@ interface InteractiveMapProps {
 }
 
 export default function InteractiveMap({ selectedGhat, onGhatSelect, userLocation }: InteractiveMapProps) {
-  const { data: ghats = [], isLoading } = useQuery({
+  const { data: ghats = [], isLoading } = useQuery<Ghat[]>({
     queryKey: ["/api/ghats"],
   });
 
-  const { data: userProgress = [] } = useQuery({
+  const { data: userProgress = [] } = useQuery<UserProgress[]>({
     queryKey: ["/api/progress", "current_user"],
   });
 
   const getVisitedStatus = (ghatId: number) => {
-    const progress = userProgress.find((p: any) => p.ghatId === ghatId);
+    const progress = userProgress.find((p) => p.ghatId === ghatId);
     return progress?.visited || false;
   };
 

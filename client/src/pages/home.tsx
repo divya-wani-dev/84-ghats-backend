@@ -8,6 +8,9 @@ import GhatBrowser from "@/components/ghat-browser";
 import Analytics from "@/components/analytics";
 import FeaturesPanel from "@/components/features-panel";
 import Feedback from "@/components/feedback";
+import AIChatbot from "@/components/ai-chatbot";
+import SmartRecommendations from "@/components/smart-recommendations";
+import AdvancedFeatures from "@/components/advanced-features";
 import { useGPS } from "@/hooks/use-gps";
 import { useOffline } from "@/hooks/use-offline";
 import { Phone } from "lucide-react";
@@ -72,6 +75,15 @@ export default function Home() {
           userId={userId}
         />
         
+        <SmartRecommendations 
+          userId={userId}
+          userLocation={location}
+          selectedGhat={selectedGhat}
+          onGhatSelect={handleGhatSelect}
+        />
+        
+        <AdvancedFeatures userLocation={location} />
+        
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
           <Analytics userId={userId} />
           <FeaturesPanel />
@@ -79,6 +91,15 @@ export default function Home() {
         
         <Feedback userId={userId} ghatId={selectedGhat} />
       </div>
+
+      {/* AI Chatbot */}
+      <AIChatbot 
+        currentGhat={selectedGhat ? { 
+          id: selectedGhat, 
+          name: `Ghat ${selectedGhat}` 
+        } : undefined}
+        userLocation={location}
+      />
 
       {/* Floating Emergency Button */}
       <div className="floating-btn">

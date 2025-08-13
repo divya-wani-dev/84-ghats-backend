@@ -3,6 +3,86 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertUserProgressSchema, insertUserSessionSchema, insertFeedbackSchema } from "@shared/schema";
 
+// Helper functions for analytics and recommendations
+function getMostVisitedCategory(progress: any[]) {
+  const categoryCount: Record<string, number> = {};
+  progress.forEach(p => {
+    if (p.visited && p.ghatCategory) {
+      categoryCount[p.ghatCategory] = (categoryCount[p.ghatCategory] || 0) + 1;
+    }
+  });
+  return Object.entries(categoryCount).sort(([,a], [,b]) => b - a)[0]?.[0] || 'sacred';
+}
+
+function calculateVisitStreak(progress: any[]) {
+  const visits = progress.filter(p => p.visited && p.visitedAt)
+    .sort((a, b) => new Date(b.visitedAt).getTime() - new Date(a.visitedAt).getTime());
+  
+  let streak = 0;
+  let currentDate = new Date();
+  
+  for (const visit of visits) {
+    const visitDate = new Date(visit.visitedAt);
+    const daysDiff = Math.floor((currentDate.getTime() - visitDate.getTime()) / (1000 * 60 * 60 * 24));
+    
+    if (daysDiff <= 1) {
+      streak++;
+      currentDate = visitDate;
+    } else {
+      break;
+    }
+  }
+  
+  return streak;
+}
+
+function calculateAchievements(progress: any[], sessions: any[]) {
+  const achievements = [];
+  const totalVisited = progress.filter(p => p.visited).length;
+  const totalListeningTime = progress.reduce((sum, p) => sum + (p.listeningTime || 0), 0);
+  
+  if (totalVisited >= 1) achievements.push({ name: "First Steps", description: "Visited your first ghat" });
+  if (totalVisited >= 10) achievements.push({ name: "Devotee", description: "Visited 10 ghats" });
+  if (totalVisited >= 25) achievements.push({ name: "Pilgrim", description: "Visited 25 ghats" });
+  if (totalVisited >= 50) achievements.push({ name: "Spiritual Seeker", description: "Visited 50 ghats" });
+  if (totalVisited >= 84) achievements.push({ name: "Enlightened", description: "Completed the sacred journey of all 84 ghats" });
+  
+  if (totalListeningTime >= 3600) achievements.push({ name: "Attentive Listener", description: "Listened for over 1 hour" });
+  if (totalListeningTime >= 18000) achievements.push({ name: "Knowledge Seeker", description: "Listened for over 5 hours" });
+  
+  return achievements;
+}
+
+function generateSmartRecommendations(ghats: any[], progress: any[], userLocation: any, timeOfDay: string, weather: string) {
+  const visitedGhats = new Set(progress.filter(p => p.visited).map(p => p.ghatId));
+  const unvisitedGhats = ghats.filter(g => !visitedGhats.has(g.id));
+  
+  let recommendations = [...unvisitedGhats];
+  
+  // Time-based filtering
+  if (timeOfDay === 'morning') {
+    recommendations = recommendations.filter(g => g.category === 'peaceful' || g.category === 'sacred');
+  } else if (timeOfDay === 'evening') {
+    recommendations = recommendations.filter(g => g.category === 'main' || g.name.includes('Dashashwamedh'));
+  }
+  
+  // Weather-based filtering
+  if (weather === 'rainy') {
+    recommendations = recommendations.filter(g => g.accessibility?.includes('covered') || g.category === 'temple');
+  }
+  
+  // Distance-based sorting if location available
+  if (userLocation?.latitude && userLocation?.longitude) {
+    recommendations.sort((a, b) => {
+      const distA = Math.sqrt(Math.pow(a.latitude - userLocation.latitude, 2) + Math.pow(a.longitude - userLocation.longitude, 2));
+      const distB = Math.sqrt(Math.pow(b.latitude - userLocation.latitude, 2) + Math.pow(b.longitude - userLocation.longitude, 2));
+      return distA - distB;
+    });
+  }
+  
+  return recommendations.slice(0, 5);
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Ghats routes
   app.get("/api/ghats", async (req, res) => {
@@ -160,6 +240,129 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(audioContents);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch audio content" });
+    }
+  });
+
+  // AI Chatbot route with Perplexity integration
+  app.post("/api/chat", async (req, res) => {
+    try {
+      const { message, context, currentGhat, userLocation } = req.body;
+      
+      if (!process.env.PERPLEXITY_API_KEY) {
+        return res.status(503).json({ 
+          reply: "I apologize, but the AI assistant service is currently unavailable. Please contact support for assistance with your questions about Varanasi ghats."
+        });
+      }
+
+      // Enhanced context for better responses
+      const systemPrompt = `You are a knowledgeable and compassionate AI guide for the 84 sacred ghats of Varanasi, India. 
+      
+      Your expertise includes:
+      - Historical and mythological significance of each ghat
+      - Hindu religious practices and rituals
+      - Best visiting times and practical travel advice
+      - Cultural etiquette and spiritual guidance
+      - Local traditions and festivals
+      
+      Current context: ${context}
+      ${currentGhat ? `User is currently at: ${currentGhat}` : ''}
+      ${userLocation ? `User location: ${userLocation.latitude}, ${userLocation.longitude}` : ''}
+      
+      Respond in a warm, respectful manner befitting a spiritual guide. Provide accurate information while being culturally sensitive. Keep responses helpful but concise (max 150 words).`;
+
+      const response = await fetch('https://api.perplexity.ai/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${process.env.PERPLEXITY_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'llama-3.1-sonar-small-128k-online',
+          messages: [
+            {
+              role: 'system',
+              content: systemPrompt
+            },
+            {
+              role: 'user',
+              content: message
+            }
+          ],
+          max_tokens: 300,
+          temperature: 0.7,
+          top_p: 0.9,
+          return_images: false,
+          return_related_questions: false,
+          search_recency_filter: 'month',
+          stream: false
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`Perplexity API error: ${response.status}`);
+      }
+
+      const data = await response.json();
+      const reply = data.choices?.[0]?.message?.content || "I apologize, but I couldn't process your question right now. Please try asking again.";
+
+      res.json({ reply });
+    } catch (error) {
+      console.error('Chat API error:', error);
+      res.json({ 
+        reply: "I'm experiencing some difficulties right now. Please try again in a moment, or feel free to explore the ghats on your own while I recover."
+      });
+    }
+  });
+
+  // Enhanced analytics endpoint
+  app.get("/api/analytics/:userId", async (req, res) => {
+    try {
+      const userId = req.params.userId;
+      const [progress, sessions] = await Promise.all([
+        storage.getUserProgress(userId),
+        storage.getUserSessions(userId)
+      ]);
+
+      const analytics = {
+        totalGhatsVisited: progress.filter(p => p.visited).length,
+        totalListeningTime: progress.reduce((sum, p) => sum + (p.listeningTime || 0), 0),
+        totalDistance: sessions.reduce((sum, s) => sum + (s.totalDistance || 0), 0),
+        totalSessions: sessions.length,
+        averageRating: progress.filter(p => p.rating).reduce((sum, p, _, arr) => sum + (p.rating || 0) / arr.length, 0),
+        completionPercentage: (progress.filter(p => p.visited).length / 84) * 100,
+        favoriteCategory: getMostVisitedCategory(progress),
+        currentStreak: calculateVisitStreak(progress),
+        achievements: calculateAchievements(progress, sessions)
+      };
+
+      res.json(analytics);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch analytics" });
+    }
+  });
+
+  // Smart recommendations endpoint
+  app.get("/api/recommendations/:userId", async (req, res) => {
+    try {
+      const userId = req.params.userId;
+      const { latitude, longitude, timeOfDay, weather } = req.query;
+      
+      const [progress, ghats] = await Promise.all([
+        storage.getUserProgress(userId),
+        storage.getAllGhats()
+      ]);
+
+      const recommendations = generateSmartRecommendations(
+        ghats,
+        progress,
+        { latitude: Number(latitude), longitude: Number(longitude) },
+        timeOfDay as string,
+        weather as string
+      );
+
+      res.json(recommendations);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to generate recommendations" });
     }
   });
 
