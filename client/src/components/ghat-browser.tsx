@@ -1,13 +1,29 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { List, Filter, Search, Star, Flame, Sun, Moon, Leaf, Heart, Flag, Eye } from "lucide-react";
+import {
+  List, Search, Star, Flame, Sun, Moon, Leaf,
+  Heart, Flag, Eye, ChevronDown, ChevronUp,
+  SkipBack, Pause, Play, SkipForward, X
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { toast } from "@/hooks/use-toast";
+
+interface Ghat {
+  id: number;
+  name: string;
+  hindiName?: string;
+  description: string;
+  latitude: number;
+  longitude: number;
+  audioUrl?: string | null;
+  imageUrl?: string | null;
+  category?: string;
+}
 
 interface GhatBrowserProps {
-  selectedGhat: number | null;
-  onGhatSelect: (ghatId: number) => void;
   userId: string;
+  language: string;
 }
 
 const categoryIcons = {
@@ -21,52 +37,123 @@ const categoryIcons = {
   temple: Eye,
 };
 
-const categoryColors = {
-  main: "from-sacred-blue to-sacred-purple border-sacred-gold",
-  cremation: "from-sacred-coral to-sacred-saffron",
-  peaceful: "from-sacred-turquoise to-blue-500",
-  ancient: "from-purple-600 to-indigo-600",
-  royal: "from-green-500 to-teal-600",
-  sacred: "from-red-500 to-pink-600",
-  modern: "from-yellow-500 to-orange-600",
-  temple: "from-indigo-500 to-purple-600",
+const languageMap: Record<string, string> = {
+  marathi: "mr",
+  english: "en",
+  hindi: "hi",
+  gujarati: "gu",
+  tamil: "ta",
+  telugu: "te",
+  kannada: "kn",
+  malayalam: "ml",
+  odia: "or",
+  urdu: "ur",
+  french: "fr",
+  german: "de",
+  spanish: "es",
+  japanese: "ja",
+  korean: "ko",
 };
 
-export default function GhatBrowser({ selectedGhat, onGhatSelect, userId }: GhatBrowserProps) {
+export default function GhatBrowser({ language }: GhatBrowserProps) {
   const [searchTerm, setSearchTerm] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
+  const [isFilterExpanded, setIsFilterExpanded] = useState(false);
+  const [selectedGhat, setSelectedGhat] = useState<Ghat | null>(null);
+  const [playingGhatId, setPlayingGhatId] = useState<number | null>(null);
+  const [currentAudio, setCurrentAudio] = useState<HTMLAudioElement | null>(null);
+  const [expandedDescriptions, setExpandedDescriptions] = useState<Record<number, boolean>>({});
+  const [wishlist, setWishlist] = useState<Record<number, boolean>>({});
+  const [showWishlist, setShowWishlist] = useState(false);
 
-  const { data: ghats = [], isLoading } = useQuery({
-    queryKey: ["/api/ghats", { search: searchTerm, category: categoryFilter }],
-  });
-
-  const { data: userProgress = [] } = useQuery({
-    queryKey: ["/api/progress", userId],
-  });
-
-  const getVisitStatus = (ghatId: number) => {
-    const progress = userProgress.find((p: any) => p.ghatId === ghatId);
-    if (progress?.visited) return "Visited";
-    if (ghatId === selectedGhat) return "Playing";
-    return "Not Visited";
-  };
-
-  const getStatusColor = (ghatId: number) => {
-    const status = getVisitStatus(ghatId);
-    switch (status) {
-      case "Visited": return "bg-green-400";
-      case "Playing": return "bg-yellow-400 animate-pulse";
-      default: return "bg-gray-400";
+  // Load wishlist from localStorage
+  useEffect(() => {
+    const saved = localStorage.getItem("wishlist");
+    if (saved) {
+      setWishlist(JSON.parse(saved));
     }
+  }, []);
+
+  // Save wishlist to localStorage whenever it changes
+  useEffect(() => {
+    localStorage.setItem("wishlist", JSON.stringify(wishlist));
+  }, [wishlist]);
+
+  const toggleWishlist = (ghatId: number) => {
+    setWishlist((prev) => ({
+      ...prev,
+      [ghatId]: !prev[ghatId],
+    }));
   };
 
-  const getGhatIcon = (category: string) => {
-    const IconComponent = categoryIcons[category as keyof typeof categoryIcons] || Star;
-    return <IconComponent className="h-4 w-4" />;
-  };
+  const { data: allGhats = [], isLoading } = useQuery<Ghat[]>({
+    queryKey: ["ghats"],
+    queryFn: async () => {
+      const res = await fetch(`http://localhost:5000/api/ghats`);
+      if (!res.ok) throw new Error("Failed to fetch ghats");
+      return res.json();
+    },
+  });
 
-  const getGhatColorScheme = (category: string) => {
-    return categoryColors[category as keyof typeof categoryColors] || "from-sacred-blue to-sacred-purple";
+  const { data: cloudAudios = { files: [] } } = useQuery({
+    queryKey: ["cloudAudios"],
+    queryFn: async () => {
+      const res = await fetch("http://localhost:5000/api/fetch-audios");
+      if (!res.ok) throw new Error("Failed to fetch cloud audios");
+      return res.json();
+    },
+  });
+
+  const filteredGhats = allGhats.filter((g) => {
+    const term = searchTerm.toLowerCase();
+    const matchesSearch =
+      !term ||
+      g.name.toLowerCase().includes(term) ||
+      g.hindiName?.toLowerCase().includes(term) ||
+      g.description.toLowerCase().includes(term);
+    const matchesSelected = selectedGhat ? g.id === selectedGhat.id : true;
+    const matchesWishlist = showWishlist ? !!wishlist[g.id] : true;
+    return matchesSearch && matchesSelected && matchesWishlist;
+  });
+
+  const playAudio = (ghat: Ghat) => {
+    const langCode = languageMap[language.toLowerCase()];
+    if (!ghat || !langCode) return;
+
+    const regexPart = ghat.name.replace(/[\s-_]+/g, "[-_\\s]+");
+    const regex = new RegExp(`^.*${regexPart}[-_\\s]+${langCode}(_.*)?\\.wav$`, "i");
+
+    const cloudAudio = (cloudAudios.files || []).find((audio: any) =>
+      regex.test(audio?.fileName || "")
+    );
+
+    if (!cloudAudio) {
+      toast({
+        title: "Audio not available",
+        description: `No audio found for ${ghat.name}`,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (currentAudio) {
+      currentAudio.pause();
+      setCurrentAudio(null);
+    }
+
+    if (playingGhatId === ghat.id) {
+      setPlayingGhatId(null);
+      return;
+    }
+
+    const newAudio = new Audio(cloudAudio.url);
+    setPlayingGhatId(ghat.id);
+    setCurrentAudio(newAudio);
+
+    newAudio.play().catch(console.error);
+    newAudio.onended = () => {
+      setPlayingGhatId(null);
+      setCurrentAudio(null);
+    };
   };
 
   if (isLoading) {
@@ -77,80 +164,193 @@ export default function GhatBrowser({ selectedGhat, onGhatSelect, userId }: Ghat
     );
   }
 
+  const skipForward = () => {
+    if (currentAudio) {
+      currentAudio.currentTime = Math.min(
+        currentAudio.currentTime + 5,
+        currentAudio.duration
+      );
+    }
+  };
+
+  const skipBackward = () => {
+    if (currentAudio) {
+      currentAudio.currentTime = Math.max(currentAudio.currentTime - 5, 0);
+    }
+  };
+
   return (
-    <div className="glass-effect rounded-3xl p-6 mb-8" data-testid="ghat-browser">
+    <div className="glass-effect rounded-xl p-6 mt-6">
+      {/* Header */}
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-xl font-semibold text-white flex items-center">
+        <h2 className="text-xl font-semibold text-black flex items-center">
           <List className="mr-3 text-sacred-gold" />
-          Browse All 84 Ghats
+          Browse All {allGhats.length} Ghats
         </h2>
-        <div className="flex gap-2">
-          <Button 
+
+        {/* Wishlist + Filter + Cross + Search */}
+        <div className="flex items-center gap-2 relative">
+          {/* Wishlist Button */}
+          <Button
             size="sm"
-            className="bg-white/20 hover:bg-white/30 text-white"
-            data-testid="button-filter"
+            variant={showWishlist ? "default" : "default"}
+            onClick={() => setShowWishlist(!showWishlist)}
+            className="flex items-center gap-2 rounded-xl bg-gray"
           >
-            <Filter className="mr-2 h-4 w-4" />
-            Filter
+            {showWishlist ? "Show All" : "Wishlist"}
           </Button>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-blue-300" />
+
+          {/* Dropdown Filter */}
+          <div className="relative w-64">
+            <Button
+              size="sm"
+              className="w-full justify-between bg-gray/20 hover:bg-gray/30 text-gray-700 flex items-center"
+              onClick={() => setIsFilterExpanded(!isFilterExpanded)}
+            >
+              <span>{selectedGhat?.name || "Select a Ghat"}</span>
+              {isFilterExpanded ? (
+                <ChevronUp className="ml-2 h-4 w-4" />
+              ) : (
+                <ChevronDown className="ml-2 h-4 w-4" />
+              )}
+            </Button>
+
+            {isFilterExpanded && (
+              <div className="absolute z-50 mt-1 w-full max-h-64 overflow-y-auto bg-white rounded-lg shadow-lg">
+                {allGhats.map((g) => (
+                  <div
+                    key={g.id}
+                    className="px-5 py-2 cursor-pointer hover:bg-gray-100"
+                    onClick={() => {
+                      setSelectedGhat(g);
+                      setIsFilterExpanded(false);
+                    }}
+                  >
+                    {g.name}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {selectedGhat && (
+            <X
+              className="h-4 w-4 text-black-600 cursor-pointer"
+              onClick={() => setSelectedGhat(null)}
+            />
+          )}
+
+          {/* Search */}
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-700" />
             <Input
               type="text"
-              placeholder="Search ghats..."
+              placeholder="Search by name, Hindi name, or description..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10 bg-white/10 border border-white/20 text-white placeholder-blue-300 focus:ring-sacred-turquoise"
-              data-testid="input-search-ghats"
+              className="pl-10 bg-transparent border border-gray/20 custom-placeholder"
             />
           </div>
         </div>
       </div>
-      
+
+      {/* Ghat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-h-96 overflow-y-auto pr-2">
-        {ghats.map((ghat: any) => (
-          <div
-            key={ghat.id}
-            onClick={() => onGhatSelect(ghat.id)}
-            className={`bg-gradient-to-br ${getGhatColorScheme(ghat.category)} ${selectedGhat === ghat.id ? 'border-2 border-sacred-gold' : ''} rounded-xl p-4 cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg`}
-            data-testid={`card-ghat-${ghat.id}`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="text-white font-semibold text-sm" data-testid={`text-ghat-name-${ghat.id}`}>
-                {ghat.name}
-              </h3>
-              <div className="text-white">
-                {getGhatIcon(ghat.category)}
-              </div>
-            </div>
-            <p className="text-white/80 text-xs mb-2" data-testid={`text-ghat-category-${ghat.id}`}>
-              {ghat.category.charAt(0).toUpperCase() + ghat.category.slice(1)} Ghat
-            </p>
-            <div className="flex items-center gap-2">
-              <div className={`w-2 h-2 rounded-full ${getStatusColor(ghat.id)}`} />
-              <span className="text-white/80 text-xs" data-testid={`text-visit-status-${ghat.id}`}>
-                {getVisitStatus(ghat.id)}
-              </span>
-            </div>
+        {filteredGhats.length === 0 ? (
+          <div className="col-span-full text-center text-gray-600 py-10">
+            {showWishlist
+              ? "No ghats in your wishlist yet!"
+              : "No ghats found matching your search."}
           </div>
-        ))}
+        ) : (
+          filteredGhats.map((ghat) => {
+            const isExpanded = expandedDescriptions[ghat.id] || false;
+            const Icon = categoryIcons[ghat.category as keyof typeof categoryIcons] || Star;
+
+            return (
+              <div
+                key={ghat.id}
+                onClick={() => setSelectedGhat(ghat)}
+                className={`bg-gradient-to-br from-sacred-blue to-sacred-purple ${selectedGhat?.id === ghat.id ? "border-2 border-sacred-gold" : ""
+                  } rounded-xl p-4 cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg`}
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <div>
+                    <h3 className="text-white font-semibold text-sm">{ghat.name}</h3>
+                    {ghat.hindiName && (
+                      <p className="text-white/70 text-xs italic">{ghat.hindiName}</p>
+                    )}
+                  </div>
+
+                  {/* Wishlist Heart Icon */}
+                  <Heart
+                    className={`h-5 w-5 cursor-pointer ${wishlist[ghat.id] ? "text-red-500 fill-red-500" : "text-white"
+                      }`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleWishlist(ghat.id);
+                    }}
+                  />
+                </div>
+
+                {!showWishlist && (
+                  <p className="text-sm text-gray-300">
+                    {isExpanded ? ghat.description : ghat.description.slice(0, 50)}
+                    {ghat.description.length > 50 && (
+                      <span
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setExpandedDescriptions((prev) => ({
+                            ...prev,
+                            [ghat.id]: !isExpanded,
+                          }));
+                        }}
+                        className="text-black cursor-pointer ml-1"
+                      >
+                        {isExpanded ? " Read Less" : "... Read More"}
+                      </span>
+                    )}
+                  </p>
+                )}
+
+                <div className="flex items-center gap-2 mt-2">
+                  <Button
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      skipBackward();
+                    }}
+                  >
+                    <SkipBack className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      playAudio(ghat);
+                    }}
+                  >
+                    {playingGhatId === ghat.id ? (
+                      <Pause className="h-4 w-4" />
+                    ) : (
+                      <Play className="h-4 w-4" />
+                    )}
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      skipForward();
+                    }}
+                  >
+                    <SkipForward className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            );
+          })
+        )}
       </div>
-      
-      {ghats.length === 0 && (
-        <div className="text-center text-white/60 py-8">
-          <p>No ghats found matching your search criteria.</p>
-          <Button 
-            onClick={() => {
-              setSearchTerm("");
-              setCategoryFilter(null);
-            }}
-            className="mt-4 bg-sacred-turquoise hover:bg-sacred-turquoise/80"
-            data-testid="button-clear-search"
-          >
-            Clear Search
-          </Button>
-        </div>
-      )}
     </div>
   );
 }

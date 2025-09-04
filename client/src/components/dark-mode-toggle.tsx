@@ -40,7 +40,7 @@ export default function DarkModeToggle() {
       variant="ghost"
       size="sm"
       onClick={toggleTheme}
-      className="glass-effect hover:bg-white/20 transition-all duration-300 group relative"
+      className=" hover:bg-white/20 transition-all duration-300 group relative"
       data-testid="button-dark-mode-toggle"
       aria-label="Toggle dark mode"
     >

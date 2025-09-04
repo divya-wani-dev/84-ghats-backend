@@ -22,7 +22,7 @@ export default function AnimatedBackground() {
         {[...Array(12)].map((_, i) => (
           <div
             key={i}
-            className="absolute text-white/5 text-6xl animate-pulse"
+            className="absolute text-white/5 text-4xl animate-pulse"
             style={{
               left: `${10 + (i * 8)}%`,
               top: `${10 + (i * 7)}%`,

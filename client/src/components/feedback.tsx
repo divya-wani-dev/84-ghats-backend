@@ -9,26 +9,44 @@ import { queryClient } from "@/lib/queryClient";
 
 interface FeedbackProps {
   userId: string;
-  ghatId: number | null;
+  selectedGhat: number | null;
 }
 
-export default function Feedback({ userId, ghatId }: FeedbackProps) {
+interface FeedbackItem {
+  id: number;
+  userId: string;
+  comment: string;
+  rating: number;
+  isAnonymous?: boolean;
+}
+
+export default function Feedback({ userId, selectedGhat }: FeedbackProps) {
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const { toast } = useToast();
 
-  const { data: recentFeedback = [] } = useQuery({
-    queryKey: ["/api/feedback/recent"],
-  });
-
+  const ghatId = selectedGhat?.id;
+  // Fetch recent feedback
+const { data: recentFeedback = [] } = useQuery<FeedbackItem[]>({
+  queryKey: ["recent-feedback"], // ✅ consistent
+  queryFn: async () => {
+    const res = await fetch("http://localhost:5000/api/feedback/recent");
+    if (!res.ok) throw new Error("Failed to fetch recent feedback");
+    return res.json() as Promise<FeedbackItem[]>;
+  },
+});
   const feedbackMutation = useMutation({
     mutationFn: async (data: any) => {
-      return await apiRequest("POST", "/api/feedback", data);
+      return await apiRequest(
+        "POST",
+        "http://localhost:5000/api/feedback",
+        data
+      );
     },
     onSuccess: () => {
       setRating(0);
       setComment("");
-      queryClient.invalidateQueries({ queryKey: ["/api/feedback/recent"] });
+      queryClient.invalidateQueries({ queryKey: ["recent-feedback"] }); 
       toast({
         title: "Feedback Submitted",
         description: "Thank you for sharing your experience!",
@@ -40,7 +58,7 @@ export default function Feedback({ userId, ghatId }: FeedbackProps) {
         description: "Failed to submit feedback. Please try again.",
         variant: "destructive",
       });
-    }
+    },
   });
 
   const handleSubmit = () => {
@@ -55,10 +73,10 @@ export default function Feedback({ userId, ghatId }: FeedbackProps) {
 
     feedbackMutation.mutate({
       userId,
-      ghatId,
-      rating,
+      category: "general", // always included
       comment,
-      category: "general",
+      ghatId: ghatId ?? 0, // fallback in case null
+      rating,
     });
   };
 
@@ -67,8 +85,8 @@ export default function Feedback({ userId, ghatId }: FeedbackProps) {
   };
 
   return (
-    <div className="glass-effect rounded-3xl p-6" data-testid="feedback-section">
-      <h2 className="text-xl font-semibold text-white mb-6 flex items-center">
+    <div className="glass-effect rounded-xl p-6 mt-4" data-testid="feedback-section">
+      <h2 className="text-xl font-semibold text-black mb-6 flex items-center">
         <Star className="mr-3 text-sacred-gold" />
         Share Your Sacred Experience
       </h2>
@@ -76,7 +94,7 @@ export default function Feedback({ userId, ghatId }: FeedbackProps) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <div>
           <div className="mb-4">
-            <label className="block text-blue-200 font-medium mb-2">Rate your experience</label>
+            <label className="block text-blue-200 dark:text-white  dark:font-small font-medium mb-2">Rate your experience</label>
             <div className="flex gap-2">
               {[1, 2, 3, 4, 5].map((value) => (
                 <button
@@ -88,8 +106,8 @@ export default function Feedback({ userId, ghatId }: FeedbackProps) {
                   <Star
                     className={`h-8 w-8 cursor-pointer ${
                       value <= rating 
-                        ? 'text-sacred-gold fill-sacred-gold' 
-                        : 'text-gray-400'
+                        ? 'text-[#a19557] fill-sacred-gold' 
+                        : 'text-[#a19557]'
                     }`}
                   />
                 </button>
@@ -98,11 +116,11 @@ export default function Feedback({ userId, ghatId }: FeedbackProps) {
           </div>
           
           <div className="mb-4">
-            <label className="block text-blue-200 font-medium mb-2">Your feedback</label>
+            <label className="block text-blue-200 font-medium mb-2 dark:text-black">Your feedback</label>
             <Textarea
               value={comment}
               onChange={(e) => setComment(e.target.value)}
-              className="bg-white/10 border border-white/20 text-white placeholder-blue-300 focus:ring-sacred-turquoise resize-none"
+              className="bg-black/10 border-0 outline-none rounded text-gray/20 placeholder-gray-300 focus:ring-sacred-turquoise resize-none"
               rows={4}
               placeholder="Share your spiritual journey experience..."
               data-testid="textarea-feedback"
@@ -112,7 +130,7 @@ export default function Feedback({ userId, ghatId }: FeedbackProps) {
           <Button
             onClick={handleSubmit}
             disabled={feedbackMutation.isPending}
-            className="bg-gradient-to-r from-sacred-gold to-sacred-saffron hover:from-sacred-saffron hover:to-sacred-gold text-dark-slate font-medium transition-all duration-300 hover:scale-105"
+            className="bg-gradient-to-r from-sacred-gold to-sacred-saffron hover:from-sacred-saffron hover:to-sacred-gold text-dark-slate font-medium rounded-xl"
             data-testid="button-submit-feedback"
           >
             <Send className="mr-2 h-4 w-4" />
@@ -121,7 +139,7 @@ export default function Feedback({ userId, ghatId }: FeedbackProps) {
         </div>
         
         <div>
-          <h3 className="text-white font-medium mb-4">Recent Reviews</h3>
+          <h3 className="text-black font-medium mb-4">Recent Reviews</h3>
           <div className="space-y-4 max-h-64 overflow-y-auto">
             {recentFeedback.length === 0 ? (
               <div className="text-blue-200 text-sm text-center py-8">
@@ -131,7 +149,7 @@ export default function Feedback({ userId, ghatId }: FeedbackProps) {
               recentFeedback.map((feedback: any, index: number) => (
                 <div 
                   key={feedback.id} 
-                  className="bg-white/10 rounded-xl p-4"
+                  className="bg-black/10 rounded-xl p-4"
                   data-testid={`review-card-${index}`}
                 >
                   <div className="flex items-center mb-2">
@@ -140,7 +158,7 @@ export default function Feedback({ userId, ghatId }: FeedbackProps) {
                         <Star
                           key={i}
                           className={`h-3 w-3 ${
-                            i < feedback.rating ? 'fill-current' : 'text-gray-400'
+                            i < feedback.rating ? 'fill-current' : 'text-[#a19557]'
                           }`}
                         />
                       ))}
@@ -150,7 +168,7 @@ export default function Feedback({ userId, ghatId }: FeedbackProps) {
                     </span>
                   </div>
                   {feedback.comment && (
-                    <p className="text-white text-sm" data-testid={`review-comment-${index}`}>
+                    <p className="text-black text-sm" data-testid={`review-comment-${index}`}>
                       "{feedback.comment}"
                     </p>
                   )}

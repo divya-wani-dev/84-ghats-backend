@@ -54,7 +54,7 @@ export default function TourismBooking({ ghatId, ghatName }: TourismBookingProps
     try {
       setLoading(true);
       setError(null);
-      
+
       // In a real implementation, this would call actual tourism APIs
       // For now, we'll create a realistic service structure
       const mockServices: TourismService[] = [
@@ -167,7 +167,7 @@ export default function TourismBooking({ ghatId, ghatName }: TourismBookingProps
 
       // Simulate API delay
       await new Promise(resolve => setTimeout(resolve, 1000));
-      
+
       setServices(mockServices);
     } catch (err) {
       setError('Failed to load tourism services. Please try again.');
@@ -189,8 +189,8 @@ export default function TourismBooking({ ghatId, ghatName }: TourismBookingProps
     }
   };
 
-  const filteredServices = selectedType === 'all' 
-    ? services 
+  const filteredServices = selectedType === 'all'
+    ? services
     : services.filter(service => service.type === selectedType);
 
   const serviceTypes = [
@@ -221,10 +221,10 @@ export default function TourismBooking({ ghatId, ghatName }: TourismBookingProps
   }
 
   return (
-    <div className="container-professional space-y-8" data-testid="tourism-booking-container">
+    <div className="container-professional space-y-8 mt-4" data-testid="tourism-booking-container">
       {/* Professional Header */}
       <div className="professional-card section-padding">
-        <h2 className="text-display text-4xl lg:text-5xl mb-4 bg-gradient-to-r from-blue-400 via-purple-400 to-indigo-400 bg-clip-text text-transparent">
+        <h2 className="text-display text-4xl lg:text-5xl mb-4 bg-gradient-to-r via-purple-300 to-indigo-200 bg-clip-text text-transparent">
           Local Tourism Services
         </h2>
         <p className="text-body text-lg text-white/80 max-w-2xl">
@@ -236,8 +236,8 @@ export default function TourismBooking({ ghatId, ghatName }: TourismBookingProps
       <Tabs value={selectedType} onValueChange={setSelectedType} className="w-full">
         <TabsList className="professional-card grid grid-cols-6 w-full max-w-5xl mx-auto p-2">
           {serviceTypes.map((type) => (
-            <TabsTrigger 
-              key={type.id} 
+            <TabsTrigger
+              key={type.id}
               value={type.id}
               className="flex items-center gap-2 text-sm font-medium rounded-lg px-4 py-3 transition-all duration-200 data-[state=active]:bg-blue-500/20 data-[state=active]:text-blue-400"
               data-testid={`tab-${type.id}`}
@@ -255,8 +255,8 @@ export default function TourismBooking({ ghatId, ghatName }: TourismBookingProps
                 <div className="text-6xl mb-4">⚠️</div>
                 <h3 className="text-heading text-xl mb-2 text-red-400">Service Unavailable</h3>
                 <p className="text-body text-red-400/80 mb-6">{error}</p>
-                <Button 
-                  onClick={fetchTourismServices} 
+                <Button
+                  onClick={fetchTourismServices}
                   className="btn-primary"
                   data-testid="button-retry"
                 >
@@ -273,11 +273,7 @@ export default function TourismBooking({ ghatId, ghatName }: TourismBookingProps
                       <div className="flex-1">
                         <CardTitle className="text-heading text-xl text-white flex items-center gap-3 mb-2">
                           {service.name}
-                          {service.verified && (
-                            <Badge className="badge-success">
-                              ✓ Verified
-                            </Badge>
-                          )}
+
                         </CardTitle>
                         <div className="flex items-center gap-2 mb-1">
                           <div className="flex items-center gap-1">
@@ -285,7 +281,7 @@ export default function TourismBooking({ ghatId, ghatName }: TourismBookingProps
                             <span className="text-yellow-400 font-semibold">{service.rating}</span>
                           </div>
                           <span className="text-white/40">•</span>
-                          <Badge className="badge-professional capitalize text-xs">
+                          <Badge className="badge-professional capitalize text-xs text-white">
                             {service.type.replace('-', ' ')}
                           </Badge>
                         </div>
@@ -299,6 +295,11 @@ export default function TourismBooking({ ghatId, ghatName }: TourismBookingProps
                         </div>
                       </div>
                     </div>
+                    {service.verified && (
+                      <Badge className="badge-success mt-1 w-fit px-2 py-0.5 text-xs">
+                        ✓ Verified
+                      </Badge>
+                    )}
                   </CardHeader>
 
                   <CardContent className="section-padding pt-0 space-y-6">
@@ -307,7 +308,7 @@ export default function TourismBooking({ ghatId, ghatName }: TourismBookingProps
                     </CardDescription>
 
                     <div className="space-y-4">
-                      <div className="flex items-start gap-3">
+                      <div className="flex items-start gap-1">
                         <MapPin className="h-5 w-5 text-blue-400 mt-0.5 flex-shrink-0" />
                         <div>
                           <span className="text-body text-white/90">{service.location.address}</span>
@@ -333,12 +334,12 @@ export default function TourismBooking({ ghatId, ghatName }: TourismBookingProps
                       <p className="text-caption text-white/60 font-medium">Key Features</p>
                       <div className="flex flex-wrap gap-2">
                         {service.amenities.slice(0, 4).map((amenity) => (
-                          <Badge key={amenity} className="bg-purple-500/20 text-purple-400 border border-purple-500/30 text-xs">
+                          <Badge key={amenity} className="bg-purple-500/20 text-white border border-purple-500/30 text-xs">
                             ✨ {amenity}
                           </Badge>
                         ))}
                         {service.amenities.length > 4 && (
-                          <Badge className="bg-purple-500/20 text-purple-400 border border-purple-500/30 text-xs">
+                          <Badge className="bg-purple-500/20 text-white border border-purple-500/30 text-xs">
                             +{service.amenities.length - 4} more
                           </Badge>
                         )}
@@ -346,13 +347,14 @@ export default function TourismBooking({ ghatId, ghatName }: TourismBookingProps
                     </div>
                   </CardContent>
 
-                  <CardFooter className="section-padding pt-0 space-y-4">
-                    <div className="grid grid-cols-2 gap-3 w-full">
+                  <CardFooter className="section-padding pt-0 space-y-2 flex flex-col w-full">
+                    {/* Top row: Call Now + Book Experience */}
+                    <div className="flex gap-3">
                       {service.contact.phone && (
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="btn-secondary text-sm"
+                          className="btn-secondary text-sm flex-1"
                           onClick={() => window.location.href = `tel:${service.contact.phone}`}
                           data-testid={`button-call-${service.id}`}
                         >
@@ -360,34 +362,35 @@ export default function TourismBooking({ ghatId, ghatName }: TourismBookingProps
                           Call Now
                         </Button>
                       )}
-                      
-                      {service.contact.website && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="btn-secondary text-sm"
-                          onClick={() => window.open(service.contact.website, '_blank')}
-                          data-testid={`button-website-${service.id}`}
-                        >
-                          <ExternalLink className="h-4 w-4 mr-2" />
-                          Website
-                        </Button>
-                      )}
+
+                      <Button
+                        className={`flex-1 font-semibold py-4 rounded-xl ${service.availability
+                          ? 'btn-primary shadow-lg'
+                          : 'bg-gray-500/20 text-gray-400 cursor-not-allowed'
+                          }`}
+                        onClick={() => handleBooking(service)}
+                        disabled={!service.availability}
+                        data-testid={`button-book-${service.id}`}
+                      >
+                        {service.availability ? '🎯 Book Experience' : '❌ Currently Unavailable'}
+                      </Button>
                     </div>
 
-                    <Button
-                      className={`w-full font-semibold py-3 rounded-xl ${
-                        service.availability 
-                          ? 'btn-primary shadow-lg' 
-                          : 'bg-gray-500/20 text-gray-400 cursor-not-allowed'
-                      }`}
-                      onClick={() => handleBooking(service)}
-                      disabled={!service.availability}
-                      data-testid={`button-book-${service.id}`}
-                    >
-                      {service.availability ? '🎯 Book Experience' : '❌ Currently Unavailable'}
-                    </Button>
+                    {/* Second row: Website button */}
+                    {service.contact.website && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="btn-secondary text-sm w-full"
+                        onClick={() => window.open(service.contact.website, '_blank')}
+                        data-testid={`button-website-${service.id}`}
+                      >
+                        <ExternalLink className="h-4 w-4 mr-2" />
+                        Website
+                      </Button>
+                    )}
                   </CardFooter>
+
                 </Card>
               ))}
             </div>
@@ -401,8 +404,8 @@ export default function TourismBooking({ ghatId, ghatName }: TourismBookingProps
                   No services found
                 </h3>
                 <p className="text-white/60">
-                  {selectedType === 'all' 
-                    ? 'No tourism services available at the moment.' 
+                  {selectedType === 'all'
+                    ? 'No tourism services available at the moment.'
                     : `No ${selectedType} services available in this area.`}
                 </p>
               </CardContent>

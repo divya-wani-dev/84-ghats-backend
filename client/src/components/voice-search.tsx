@@ -139,7 +139,7 @@ export default function VoiceSearch({ onSearch, placeholder = "Search ghats..." 
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           onKeyPress={handleKeyPress}
-          className="pr-10 glass-effect border-emerald-500/30 focus:border-emerald-400 bg-white/10 text-white placeholder:text-white/70"
+          className="pr-10 border-emerald-500/30 focus:border-emerald-400 bg-white/10 text-white placeholder:text-white/70"
           data-testid="input-voice-search"
         />
         <Button
@@ -159,7 +159,7 @@ export default function VoiceSearch({ onSearch, placeholder = "Search ghats..." 
           size="sm"
           onClick={isListening ? stopListening : startListening}
           disabled={!isSupported}
-          className={`relative glass-effect transition-all duration-300 ${
+          className={`relative transition-all duration-300 ${
             isListening 
               ? 'bg-red-500/20 border-red-400/50 hover:bg-red-500/30' 
               : 'hover:bg-emerald-500/20 border-emerald-500/30'
@@ -179,7 +179,7 @@ export default function VoiceSearch({ onSearch, placeholder = "Search ghats..." 
       )}
       
       {isListening && transcript && (
-        <div className="absolute top-full left-0 right-0 mt-2 p-3 glass-effect rounded-lg border border-emerald-500/30">
+        <div className="absolute top-full left-0 right-0 mt-2 p-3 rounded-lg border border-emerald-500/30">
           <p className="text-sm text-white/90">
             <span className="text-emerald-400">Listening:</span> {transcript}
           </p>

@@ -21,6 +21,21 @@ export function useAudio(src?: string): UseAudioReturn {
   const [volume, setVolumeState] = useState(80);
   const [progress, setProgress] = useState(0);
 
+  // Reset audio state when src changes
+  useEffect(() => {
+    // Reset all state when src changes (ghatId changes)
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setDuration(0);
+    setProgress(0);
+    
+    // Clean up previous audio element
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+  }, [src]);
+
   // Initialize audio element
   useEffect(() => {
     if (src) {

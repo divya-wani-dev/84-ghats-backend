@@ -147,7 +147,7 @@ export default function AIChatbot({ currentGhat, userLocation }: AIChatbotProps)
               size="sm"
               variant="ghost"
               onClick={() => setIsMinimized(!isMinimized)}
-              className="text-white hover:bg-white/20 p-1"
+              className="text-black hover:bg-white/20 p-1"
               data-testid="button-minimize-chatbot"
             >
               {isMinimized ? <Maximize2 className="h-4 w-4" /> : <Minimize2 className="h-4 w-4" />}
@@ -156,7 +156,7 @@ export default function AIChatbot({ currentGhat, userLocation }: AIChatbotProps)
               size="sm"
               variant="ghost"
               onClick={() => setIsOpen(false)}
-              className="text-white hover:bg-white/20 p-1"
+              className="text-black hover:bg-white/20 p-1"
               data-testid="button-close-chatbot"
             >
               <X className="h-4 w-4" />
@@ -183,16 +183,16 @@ export default function AIChatbot({ currentGhat, userLocation }: AIChatbotProps)
                         : "bg-gradient-to-r from-sacred-turquoise to-blue-500"
                     }`}>
                       {message.role === "user" ? (
-                        <User className="h-4 w-4 text-white" />
+                        <User className="h-4 w-4 text-black" />
                       ) : (
-                        <Bot className="h-4 w-4 text-white" />
+                        <Bot className="h-4 w-4 text-black" />
                       )}
                     </div>
                     <div className={`flex-1 max-w-[280px] ${message.role === "user" ? "text-right" : ""}`}>
                       <div className={`p-3 rounded-2xl ${
                         message.role === "user"
-                          ? "bg-sacred-coral text-white ml-auto"
-                          : "bg-white/10 text-white"
+                          ? "bg-sacred-coral text-black ml-auto"
+                          : "bg-white/10 text-black"
                       }`}>
                         <p className="text-sm leading-relaxed">{message.content}</p>
                       </div>
@@ -205,7 +205,7 @@ export default function AIChatbot({ currentGhat, userLocation }: AIChatbotProps)
                 {isLoading && (
                   <div className="flex items-start gap-3">
                     <div className="w-8 h-8 rounded-full flex items-center justify-center bg-gradient-to-r from-sacred-turquoise to-blue-500">
-                      <Bot className="h-4 w-4 text-white" />
+                      <Bot className="h-4 w-4 text-black" />
                     </div>
                     <div className="bg-white/10 p-3 rounded-2xl">
                       <div className="flex gap-1">
@@ -228,17 +228,17 @@ export default function AIChatbot({ currentGhat, userLocation }: AIChatbotProps)
                   onChange={(e) => setInputMessage(e.target.value)}
                   onKeyPress={handleKeyPress}
                   placeholder="Ask about ghats, rituals, or your journey..."
-                  className="bg-white/10 border border-white/20 text-white placeholder-blue-300 focus:ring-sacred-turquoise"
+                  className="bg-gray/10 border border-gray/20 text-black placeholder-blue-300 focus:ring-sacred-turquoise"
                   disabled={isLoading}
                   data-testid="input-chat-message"
                 />
                 <Button
                   onClick={sendMessage}
                   disabled={!inputMessage.trim() || isLoading}
-                  className="bg-gradient-to-r from-sacred-turquoise to-blue-500 hover:from-blue-500 hover:to-sacred-turquoise"
+                  className="bg-gradient-to-r rounded-xl from-sacred-turquoise to-blue-500 hover:from-blue-500 hover:to-sacred-turquoise"
                   data-testid="button-send-message"
                 >
-                  <Send className="h-4 w-4" />
+                  <Send className="h-4 w-4 " />
                 </Button>
               </div>
             </div>

@@ -72,7 +72,7 @@ export default function SmartRecommendations({
 
   if (isLoading) {
     return (
-      <Card className="glass-effect border-white/20 mb-8" data-testid="card-recommendations-loading">
+      <Card className="glass-effect border-white/20 mt-8" data-testid="card-recommendations-loading">
         <CardHeader>
           <CardTitle className="text-white flex items-center gap-2">
             <Target className="h-5 w-5" />
@@ -93,19 +93,19 @@ export default function SmartRecommendations({
   }
 
   return (
-    <Card className="glass-effect border-white/20 mb-8" data-testid="card-smart-recommendations">
+    <Card className="glass-effect border-gray/20 mt-8 rounded-xl" data-testid="card-smart-recommendations">
       <CardHeader>
-        <CardTitle className="text-white flex items-center gap-2">
-          <Target className="h-5 w-5 text-sacred-coral" />
+        <CardTitle className="text-black flex items-center gap-2">
+          <Target className="h-5 w-5 text-sacred-coral dark:text-[#adb5bd]" />
           Smart Recommendations
         </CardTitle>
         <div className="flex items-center gap-4 text-sm text-blue-200">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 dark:text-[#adb5bd]">
             <Clock className="h-4 w-4" />
             {getTimeMessage()}
           </div>
           {userLocation && (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 dark:text-[#adb5bd]">
               <MapPin className="h-4 w-4" />
               Location-based suggestions
             </div>
@@ -117,7 +117,7 @@ export default function SmartRecommendations({
           <div className="text-center py-8">
             <Sparkles className="h-12 w-12 text-sacred-saffron mx-auto mb-4" />
             <h3 className="text-white text-lg font-semibold mb-2">All Caught Up!</h3>
-            <p className="text-blue-200">
+            <p className="text-blue-200 dark:text-[#adb5bd]">
               You've discovered many ghats! Continue exploring or revisit your favorites.
             </p>
           </div>

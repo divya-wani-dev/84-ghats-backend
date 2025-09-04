@@ -40,9 +40,9 @@ export default function FeaturesPanel() {
   ];
 
   return (
-    <div className="glass-effect rounded-3xl p-6" data-testid="features-panel">
-      <h2 className="text-xl font-semibold text-white mb-6 flex items-center">
-        <Sparkles className="mr-3 text-sacred-gold" />
+    <div className="glass-effect rounded-xl p-6" data-testid="features-panel">
+      <h2 className="text-xl font-semibold text-black mb-6 flex items-center">
+        <Sparkles className="mr-3" />
         Sacred Features
       </h2>
       
@@ -53,11 +53,11 @@ export default function FeaturesPanel() {
             className={`bg-gradient-to-r ${feature.color} rounded-xl p-4 flex items-center`}
             data-testid={`feature-card-${index}`}
           >
-            <div className="bg-white/20 rounded-lg p-3 mr-4">
-              <feature.icon className="h-5 w-5 text-white" />
+            <div className="bg-gray/20 rounded-lg p-3 mr-4">
+              <feature.icon className="h-5 w-5 text-black" />
             </div>
             <div className="flex-1">
-              <h3 className="text-white font-medium" data-testid={`feature-title-${index}`}>
+              <h3 className="text-black font-medium" data-testid={`feature-title-${index}`}>
                 {feature.title}
               </h3>
               <p className="text-white/80 text-sm" data-testid={`feature-description-${index}`}>

@@ -1,24 +1,35 @@
 import { useQuery } from "@tanstack/react-query";
 import { TrendingUp } from "lucide-react";
+import { useEffect, useState } from "react";
 
 interface AnalyticsProps {
   userId: string;
+
 }
 
-export default function Analytics({ userId }: AnalyticsProps) {
-  const { data: sessions = [] } = useQuery({
-    queryKey: ["/api/sessions", userId],
-  });
+export default function Analytics({ userId}: AnalyticsProps) {
+    const [listeningTime, setListeningTime] = useState(0);
+  const [sessions, setSessions] = useState(0);
 
-  const { data: progress = [] } = useQuery({
-    queryKey: ["/api/progress", userId],
-  });
+  // ⏳ Read from sessionStorage whenever component mounts or updates
+  useEffect(() => {
+    const storedTime = parseFloat(sessionStorage.getItem("totalListeningTime") || "0");
+    const storedSessions = parseInt(sessionStorage.getItem("sessions") || "0", 10);
 
-  // Calculate analytics
-  const totalListeningTime = progress.reduce((total: number, p: any) => total + (p.listeningTime || 0), 0);
-  const totalDistance = sessions.reduce((total: number, s: any) => total + (s.totalDistance || 0), 0);
-  const totalSessions = sessions.length;
-  const journeyProgress = progress.length > 0 ? (progress.filter((p: any) => p.visited).length / 84) * 100 : 0;
+    setListeningTime(storedTime);
+    setSessions(storedSessions);
+
+    // 🔄 Keep updating if sessionStorage changes
+    const interval = setInterval(() => {
+      const updatedTime = parseFloat(sessionStorage.getItem("totalListeningTime") || "0");
+      const updatedSessions = parseInt(sessionStorage.getItem("sessions") || "0", 10);
+
+      setListeningTime(updatedTime);
+      setSessions(updatedSessions);
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, []);
 
   const formatTime = (seconds: number) => {
     const hours = Math.floor(seconds / 3600);
@@ -30,37 +41,37 @@ export default function Analytics({ userId }: AnalyticsProps) {
   const weeklyData = [40, 60, 30, 80, 50, 70, 90];
 
   return (
-    <div className="glass-effect rounded-3xl p-6" data-testid="analytics-panel">
-      <h2 className="text-xl font-semibold text-white mb-6 flex items-center">
-        <TrendingUp className="mr-3 text-sacred-gold" />
+    <div className="glass-effect rounded-xl p-6" data-testid="analytics-panel">
+      <h2 className="text-xl font-semibold text-black mb-6 flex items-center">
+        <TrendingUp className="mr-3" />
         Journey Analytics
       </h2>
       
       <div className="grid grid-cols-2 gap-4 mb-6">
-        <div className="bg-gradient-to-br from-sacred-coral to-red-500 rounded-xl p-4 text-white text-center">
+        <div className="bg-gradient-to-br from-sacred-coral to-red-500 rounded-xl p-4 text-black text-center">
           <div className="text-3xl font-bold mb-2" data-testid="text-total-time">
-            {formatTime(totalListeningTime)}
+            {formatTime(listeningTime)}
           </div>
           <div className="text-red-100 text-sm">Total Listen Time</div>
         </div>
         
-        <div className="bg-gradient-to-br from-sacred-turquoise to-teal-500 rounded-xl p-4 text-white text-center">
+        <div className="bg-gradient-to-br from-sacred-turquoise to-teal-500 rounded-xl p-4 text-black text-center">
           <div className="text-3xl font-bold mb-2" data-testid="text-distance-walked">
-            {totalDistance.toFixed(1)} km
+            {} km
           </div>
           <div className="text-teal-100 text-sm">Distance Walked</div>
         </div>
         
-        <div className="bg-gradient-to-br from-sacred-gold to-yellow-500 rounded-xl p-4 text-white text-center">
+        <div className="bg-gradient-to-br from-sacred-gold to-yellow-500 rounded-xl p-4 text-black text-center">
           <div className="text-3xl font-bold mb-2" data-testid="text-total-sessions">
-            {totalSessions}
+            {sessions}
           </div>
           <div className="text-yellow-100 text-sm">Sessions</div>
         </div>
         
-        <div className="bg-gradient-to-br from-sacred-purple to-indigo-500 rounded-xl p-4 text-white text-center">
+        <div className="bg-gradient-to-br from-sacred-purple to-indigo-500 rounded-xl p-4 text-black text-center">
           <div className="text-3xl font-bold mb-2" data-testid="text-journey-progress">
-            {Math.round(journeyProgress)}%
+            {}%
           </div>
           <div className="text-indigo-100 text-sm">Journey Progress</div>
         </div>
@@ -68,7 +79,7 @@ export default function Analytics({ userId }: AnalyticsProps) {
       
       {/* Progress visualization */}
       <div className="bg-white/10 rounded-xl p-4">
-        <h3 className="text-white font-medium mb-3">Weekly Progress</h3>
+        <h3 className="text-black font-medium mb-3">Weekly Progress</h3>
         <div className="flex items-end justify-between h-20 gap-2">
           {weeklyData.map((height, index) => (
             <div
