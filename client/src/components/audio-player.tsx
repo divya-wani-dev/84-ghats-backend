@@ -20,24 +20,10 @@ import {
 } from "@/components/ui/select";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
-
-interface Ghat {
-  imageUrl: string | undefined;
-  id: number;
-  name: string;
-  hindiName: string;
-  description: string;
-}
-
-interface CloudAudio {
-  public_id: string;
-  url: string;
-  format: string;
-  fileName: string;
-}
+import { Ghat } from "@shared/schema";
 
 interface AudioPlayerProps {
-  ghat?: Ghat | null;
+  selectedGhat?: Ghat | null;
   language: string;
   tourMode: string;
   onEnded?: () => void;
@@ -48,7 +34,7 @@ interface AudioPlayerProps {
 }
 
 export default function AudioPlayer({
-  ghat,
+  selectedGhat,
   language,
   tourMode,
   onEnded,
@@ -56,7 +42,6 @@ export default function AudioPlayer({
   forcePlay = false,
   onProgress
 }: AudioPlayerProps) {
-  const [audioFiles, setAudioFiles] = useState<CloudAudio[]>([]);
   const [audioSrc, setAudioSrc] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [volume, setVolume] = useState(50);
@@ -67,7 +52,6 @@ export default function AudioPlayer({
   const [mounted, setMounted] = useState(false);
   const [pendingForcePlay, setPendingForcePlay] = useState(false);
   const [images, setImages] = useState<{ url: string; fileName: string }[]>([]);
-
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   // 🎧 listening trackers
@@ -96,8 +80,8 @@ export default function AudioPlayer({
     japanese: "ja",
     korean: "ko",
   };
-
   useEffect(() => setMounted(true), []);
+  const API_BASE = import.meta.env.VITE_API_URL;
 
   useEffect(() => {
     if (onProgress) {
@@ -105,51 +89,30 @@ export default function AudioPlayer({
     }
   }, [currentTime, onProgress]);
 
-  // Fetch audios
   useEffect(() => {
-    const fetchAudios = async () => {
-      try {
-        const res = await fetch("http://localhost:5000/api/fetch-audios");
-        const data = await res.json();
-        if (data.success && Array.isArray(data.files)) {
-          setAudioFiles(data.files);
-        } else {
-          setAudioFiles([]);
-        }
-      } catch (err) {
-        setAudioFiles([]);
-        console.error("Failed to fetch audios:", err);
-      }
-    };
-    fetchAudios();
-  }, []);
+    if (!selectedGhat?.imageUrl) {
+      setImages([]);
+      return;
+    }
 
-  // Fetch images
-  useEffect(() => {
-    const fetchImages = async () => {
-      try {
-        const res = await fetch("http://localhost:5000/api/fetch-images");
-        const data = await res.json();
-        if (data.success && Array.isArray(data.files)) {
-          setImages(data.files);
-        } else {
-          setImages([]);
-        }
-      } catch (err) {
-        setImages([]);
-        console.error("Failed to fetch images:", err);
-      }
-    };
+    let imgs: string[] = [];
 
-    fetchImages();
-  }, []);
+    if (Array.isArray(selectedGhat.imageUrl)) {
+      imgs = selectedGhat.imageUrl;
+    } else if (typeof selectedGhat.imageUrl === "string") {
+      let str = selectedGhat.imageUrl.trim();
+      str = str.replace(/^\{\s*/, "").replace(/\s*\}$/, "");
+      imgs = str.split(",").map(s => s.trim().replace(/^"+|"+$/g, ""));
+    }
 
-  const normalize = (str: string) =>
-    str.toLowerCase().replace(/[_\s]+/g, " ").trim();
-
-  const matchedImages = ghat
-    ? images.filter((img) => normalize(img.fileName).includes(normalize(ghat.name)))
-    : [];
+    const parsedImages = imgs
+      .filter(Boolean)
+      .map(url => ({
+        url,
+        fileName: url.split("/").pop() || url
+      }));
+    setImages(parsedImages);
+  }, [selectedGhat]);
 
   const [emblaRef] = useEmblaCarousel(
     { loop: true },
@@ -160,57 +123,49 @@ export default function AudioPlayer({
     if (forcePlay) setPendingForcePlay(true);
   }, [forcePlay]);
 
-  // Update audio source
+  // Update audio source directly from ghat API response
   useEffect(() => {
-    if (!ghat || audioFiles.length === 0) {
+    if (!selectedGhat) {
       if (audioRef.current) audioRef.current.pause();
       setAudioSrc(null);
       setIsPlaying(false);
       setLoading(false);
       return;
     }
-
     setLoading(true);
     const langCode = languageMap[language.toLowerCase()];
     if (!langCode) {
       setLoading(false);
       return;
     }
-
-    const ghatPattern = ghat.name.trim().replace(/\s+/g, "[-_\\s]");
-    const regex = new RegExp(`^${ghatPattern}[-_\\s]${langCode}(_.*)?\\.wav$`, "i");
-    const match = audioFiles.find((f) => regex.test(f.fileName));
-
-    if (!match) {
+    const columnName = `audio_${langCode}` as keyof Ghat;
+    const url = selectedGhat[columnName] as unknown as string | null;
+    if (!url) {
       if (audioRef.current) audioRef.current.pause();
       setAudioSrc(null);
       setIsPlaying(false);
       setLoading(false);
       return;
     }
-
-    setAudioSrc(match.url);
+    setAudioSrc(url);
     setLoading(false);
-
     if (audioRef.current) {
       audioRef.current.load();
-      // 🎯 always start new ghat at 0:00
       audioRef.current.currentTime = 0;
       setCurrentTime(0);
     }
-
-    // 🎯 Do NOT reset latestListeningTime here — keep it from sessionStorage
+    // keep last listening time from sessionStorage
     const savedLatest = parseFloat(sessionStorage.getItem("latestListeningTime") || "0");
     setLatestListeningTime(savedLatest);
+  }, [selectedGhat, language]);
 
-  }, [ghat, language, audioFiles]);
 
   // Autoplay logic
   useEffect(() => {
-    if (!audioSrc || !audioRef.current) return;
-
+    const audioEl = audioRef.current;
+    if (!audioSrc || !audioEl) return;
     if (autoPlayEnabled || pendingForcePlay) {
-      audioRef.current.play()
+      audioEl.play()
         .then(() => {
           setIsPlaying(true);
           setPendingForcePlay(false);
@@ -218,12 +173,16 @@ export default function AudioPlayer({
         .catch((err) => {
           console.warn("Autoplay blocked:", err);
           if (pendingForcePlay) {
-            audioRef.current.muted = true;
-            audioRef.current.play().then(() => {
-              audioRef.current!.muted = false;
-              setIsPlaying(true);
-              setPendingForcePlay(false);
-            });
+            audioEl.muted = true;
+            audioEl.play()
+              .then(() => {
+                audioEl.muted = false;
+                setIsPlaying(true);
+                setPendingForcePlay(false);
+              })
+              .catch(() => {
+                console.warn("Muted autoplay also blocked");
+              });
           }
         });
     }
@@ -267,25 +226,9 @@ export default function AudioPlayer({
   const formatTime = (time: number) =>
     `${Math.floor(time / 60)}:${Math.floor(time % 60).toString().padStart(2, "0")}`;
 
-  // 🎯 update latestListeningTime without resetting
-  useEffect(() => {
-    if (!isPlaying) return;
-
-    const interval = setInterval(() => {
-      setLatestListeningTime((prev) => {
-        const newTime = prev + 1;
-        sessionStorage.setItem("latestListeningTime", newTime.toString());
-        return newTime;
-      });
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [isPlaying]);
-
   // 🎯 global listening time accumulator
   useEffect(() => {
     if (!isPlaying) return;
-
     const interval = setInterval(() => {
       setTotalListeningTime((prev) => {
         const newTotal = prev + 5;
@@ -293,11 +236,47 @@ export default function AudioPlayer({
         return newTotal;
       });
     }, 5000);
-
     return () => clearInterval(interval);
   }, [isPlaying]);
 
-  if (!ghat) {
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      sessionStorage.removeItem("latestListeningTime");
+      sessionStorage.removeItem("sessions");
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleAutoPlay = (e: CustomEvent) => {
+      if (!selectedGhat || !audioRef.current) return;
+      audioRef.current.currentTime = 0;
+      audioRef.current.play().then(() => {
+        setIsPlaying(true);
+      }).catch((err) => {
+        console.warn("Autoplay blocked:", err);
+      });
+    };
+
+    const handleStop = () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+        setIsPlaying(false);
+      }
+    };
+    window.addEventListener("autoPlayGhatAudio", handleAutoPlay as EventListener);
+    window.addEventListener("stopGhatAudio", handleStop);
+    return () => {
+      window.removeEventListener("autoPlayGhatAudio", handleAutoPlay as EventListener);
+      window.removeEventListener("stopGhatAudio", handleStop);
+    };
+  }, [selectedGhat]);
+
+  if (!selectedGhat) {
     return (
       <div className="glass-effect rounded-xl p-6">
         <h2 className="text-xl font-semibold text-black mb-6 flex items-center">
@@ -327,10 +306,10 @@ export default function AudioPlayer({
         onEnded={async () => {
           setIsPlaying(false);
           const totalTime = audioRef.current?.duration || 0;
-          if (ghat) {
+          if (selectedGhat) {
             const visited = JSON.parse(localStorage.getItem("visitedGhats") || "[]");
-            if (!visited.includes(ghat.id)) {
-              visited.push(ghat.id);
+            if (!visited.includes(selectedGhat.id)) {
+              visited.push(selectedGhat.id);
               localStorage.setItem("visitedGhats", JSON.stringify(visited));
             }
             const sessions = parseInt(sessionStorage.getItem("sessions") || "0", 10) + 1;
@@ -343,15 +322,15 @@ export default function AudioPlayer({
       {/* Images carousel */}
       <div className="overflow-hidden rounded-xl shadow-md mb-4" ref={emblaRef}>
         <div className="flex">
-          {matchedImages.length > 0 ? (
-            matchedImages.map((img) => (
-              <div key={img.fileName} className="min-w-full flex justify-center items-center">
-                <img src={img.url} alt={ghat.name} className="w-full max-h-64 object-cover rounded-xl" />
-              </div>
-            ))
-          ) : (
+          {images.length > 0 ? images.map((img) => (
+            <div key={img.fileName} className="min-w-full flex justify-center items-center">
+              <img src={img.url} alt={selectedGhat.name} className="w-full max-h-64 object-cover rounded-xl" />
+            </div>
+          )) : (
             <div className="min-w-full flex justify-center items-center">
-              <img src={ghat.imageUrl} alt={ghat.name} className="w-full max-h-64 object-cover rounded-xl" />
+              {selectedGhat.imageUrl && (
+                <img src={selectedGhat.imageUrl} alt={selectedGhat.name} className="w-full max-h-64 object-cover rounded-xl" />
+              )}
             </div>
           )}
         </div>
@@ -361,8 +340,8 @@ export default function AudioPlayer({
       <div className="bg-gradient-to-r from-sacred-coral to-sacred-saffron rounded-2xl p-6 mb-6 text-white">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="text-xl font-bold">{ghat.name}</h3>
-            <p className="text-white/80">{ghat.hindiName}</p>
+            <h3 className="text-xl font-bold">{selectedGhat.name}</h3>
+            <p className="text-white/80">{selectedGhat.hindiName}</p>
           </div>
           <span
             className={`px-3 py-1 rounded-full text-xs font-semibold
@@ -376,7 +355,7 @@ export default function AudioPlayer({
             {loading ? "Loading..." : audioSrc ? "Ready" : "No Audio"}
           </span>
         </div>
-        <p className="text-white/90 text-sm line-clamp-3">{ghat.description}</p>
+        <p className="text-white/90 text-sm line-clamp-3">{selectedGhat.description}</p>
       </div>
 
       {/* Controls */}

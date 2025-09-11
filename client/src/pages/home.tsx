@@ -19,27 +19,9 @@ import { Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { guidedTourOrder } from "@/data/guidedTourOrder";
-
-interface Ghat {
-  id: number;
-  name: string;
-  hindiName: string;
-  description: string;
-  latitude: number;
-  longitude: number;
-  audioUrl?: string | null;
-  cloudUrl?: string | null;
-  imageUrl?: string | null;
-  category?: string;
-  significance?: string | null;
-  timings?: string | null;
-  accessibility?: string | null;
-  nearbyAttractions?: string[] | null;
-  createdAt?: Date | null;
-}
+import { Ghat } from "@shared/schema";
 
 export default function Home() {
-  // States
   const [selectedGhat, setSelectedGhat] = useState<Ghat | null>(() => {
     const saved = localStorage.getItem("selectedGhat");
     return saved ? JSON.parse(saved) : null;
@@ -65,6 +47,15 @@ export default function Home() {
     const saved = sessionStorage.getItem("sessions");
     return saved ? parseInt(saved, 10) : 0;
   });
+  const API_BASE =
+    window.location.hostname.includes("ngrok-free.app")
+      ? "https://9f77ee27ddb2.ngrok-free.app"
+      : "http://localhost:5000";
+
+  const markGhatVisited = (ghatId: number) => {
+    setVisitedGhats((prev) => (prev.includes(ghatId) ? prev : [...prev, ghatId]));
+  };
+
   // Realtime GPS
   useEffect(() => {
     if (!navigator.geolocation) return;
@@ -90,7 +81,7 @@ export default function Home() {
   const { data: ghatsData } = useQuery<Ghat[]>({
     queryKey: ["ghats"],
     queryFn: async () => {
-      const res = await fetch("http://localhost:5000/api/ghats");
+      const res = await fetch(`${API_BASE}/api/ghats`);
       if (!res.ok) throw new Error("Failed to fetch ghats");
       return res.json() as Promise<Ghat[]>;
     },
@@ -142,12 +133,11 @@ export default function Home() {
       }
     });
 
-    if (nearestGhat && selectedGhat?.id !== nearestGhat.id) {
-      setSelectedGhat(nearestGhat);
-      setShouldGenerateAudio(true); // 🔹 trigger AudioPlayer autoplay
-      if (!visitedGhats.includes(nearestGhat.id)) {
-        setVisitedGhats(prev => [...prev, nearestGhat.id]);
-      }
+    if (nearestGhat && selectedGhat?.id !== nearestGhat?.id){
+  setSelectedGhat(nearestGhat);
+  setShouldGenerateAudio(true);
+  markGhatVisited(nearestGhat.id);
+
     }
   }, [manualLocation, currentLocation, location, ghatsData, proximityRange]);
 
@@ -234,8 +224,20 @@ export default function Home() {
             setManualLocation({ lat, lng });
             setShouldGenerateAudio(true);
           }}
-          latitude={manualLocation?.lat ?? (locationAllowed && (location?.latitude || currentLocation?.latitude))}
-          longitude={manualLocation?.lng ?? (locationAllowed && (location?.longitude || currentLocation?.longitude))}
+          latitude={
+            manualLocation?.lat ?? (
+              locationAllowed
+                ? (location?.latitude ?? currentLocation?.latitude)
+                : undefined
+            )
+          }
+          longitude={
+            manualLocation?.lng ?? (
+              locationAllowed
+                ? (location?.longitude ?? currentLocation?.longitude)
+                : undefined
+            )
+          }
         />
 
         <div className="grid-professional grid-2-col mt-6">
@@ -256,7 +258,7 @@ export default function Home() {
           <div className="professional-card glass-effect">
             {locationAllowed !== null && (
               <AudioPlayer
-                ghat={selectedGhat}
+                selectedGhat={selectedGhat}
                 language={language}
                 // userId={userId}
                 tourMode={tourMode}
@@ -271,10 +273,14 @@ export default function Home() {
         </div>
 
         <GhatBrowser
-          onGhatSelect={handleGhatSelect}
           userId={userId}
           language={language}
         />
+        <TourismBooking
+          selectedGhat={selectedGhat}
+          ghatName={selectedGhat ? `Ghat ${selectedGhat}` : undefined}
+        />
+        <span></span>
         <AdvancedFeatures userLocation={location || currentLocation} />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-6">
@@ -283,7 +289,7 @@ export default function Home() {
         </div>
 
         <Feedback userId={userId} selectedGhat={selectedGhat} />
-      </div> 
+      </div>
 
       <AIChatbot
         currentGhat={selectedGhat ? { id: selectedGhat.id, name: selectedGhat.name } : undefined}

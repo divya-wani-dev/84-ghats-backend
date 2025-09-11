@@ -142,7 +142,7 @@
   font-size: 0.875rem;
   letter-spacing: 0.01em;
   line-height: 1.4;
-  color: whitesmoke;
+  color: black;
 }
 
 .text-sacred-turquoise,
@@ -245,7 +245,7 @@
 /* Professional Badge System */
 .badge-professional {
   @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-medium;
-  @apply bg-blue-500/20 text-white border border-blue-500/30;
+  @apply bg-blue-500/20 border border-blue-500/30;
 }
 
 .badge-success {

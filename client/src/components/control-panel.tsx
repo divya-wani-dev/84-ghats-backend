@@ -27,7 +27,7 @@ interface ControlPanelProps {
   proximityRange: number;
   setProximityRange: (range: number) => void;
   addManualLocation: (lat: number, lng: number) => void; // ✅ parent callback
-  latitude?: number | null; // ✅ can be null
+  latitude?: number | null; 
   longitude?: number | null;
 }
 
@@ -98,46 +98,54 @@ export default function ControlPanel({
   ];
 
   // Manual location handler
+const handleAddLocation = () => {
+  const lat = parseFloat(manualLat);
+  const lng = parseFloat(manualLng);
+
+  if (!isNaN(lat) && !isNaN(lng)) {
+    localStorage.setItem("manualCoords", JSON.stringify({ lat, lng, zoom: 16 }));
+    addManualLocation(lat, lng); // ✅ update parent
+  } else {
+    alert("Please enter valid latitude and longitude values.");
+  }
+};
+
+
+
   // const handleAddLocation = () => {
   //   const lat = parseFloat(manualLat);
   //   const lng = parseFloat(manualLng);
+
   //   if (!isNaN(lat) && !isNaN(lng)) {
-  //     addManualLocation(lat, lng);
+  //     // Save coords
   //     localStorage.setItem("manualCoords", JSON.stringify({ lat, lng }));
+
+  //     // Call parent to update map & process polygon
+  //     addManualLocation(lat, lng);
+
+  //     // 🔑 Trigger audio autoplay logic immediately
+  //     const event = new CustomEvent("manual-location-selected", {
+  //       detail: { lat, lng },
+  //     });
+  //     window.dispatchEvent(event);
   //   } else {
   //     alert("Please enter valid latitude and longitude values.");
   //   }
   // };
 
-  const handleAddLocation = () => {
-    const lat = parseFloat(manualLat);
-    const lng = parseFloat(manualLng);
-
-    if (!isNaN(lat) && !isNaN(lng)) {
-      // Save coords
-      localStorage.setItem("manualCoords", JSON.stringify({ lat, lng }));
-
-      // Call parent to update map & process polygon
-      addManualLocation(lat, lng);
-
-      // 🔑 Trigger audio autoplay logic immediately
-      const event = new CustomEvent("manual-location-selected", {
-        detail: { lat, lng },
-      });
-      window.dispatchEvent(event);
-    } else {
-      alert("Please enter valid latitude and longitude values.");
-    }
-  };
-
   // Reset function
-  const handleReset = () => {
-    localStorage.removeItem("visitedGhats");
-    localStorage.removeItem("manualCoords");
-    setManualLat("");
-    setManualLng("");
-    alert("Progress reset!");
-  };
+ const handleReset = () => {
+  localStorage.removeItem("visitedGhats");
+  localStorage.removeItem("manualCoords");
+  setManualLat("");
+  setManualLng("");
+
+  // 🔑 Tell parent to clear manualLocation
+  addManualLocation(NaN, NaN);
+
+  alert("Progress reset!");
+};
+
 
   return (
     <div className="glass-effect rounded-xl p-6 mt-6">
@@ -245,34 +253,6 @@ export default function ControlPanel({
           </div>
         </div>
       </div>
-
-      {/* Alternative Manual Location Input (commented in original) */}
-      {/* <div className="mt-6">
-        <label className="block text-blue-200 font-medium mb-2 flex items-center">
-          <MapPin className="mr-2 h-4 w-4" />
-          Add Manual Location
-        </label>
-        <div className="flex gap-2 flex-wrap">
-          <input
-            type="number"
-            placeholder="Latitude"
-            value={manualLat}
-            onChange={(e) => setManualLat(e.target.value)}
-            className="px-2 py-1 rounded border border-white/30 bg-white/10 text-white w-32"
-          />
-          <input
-            type="number"
-            placeholder="Longitude"
-            value={manualLng}
-            onChange={(e) => setManualLng(e.target.value)}
-            className="px-2 py-1 rounded border border-white/30 bg-white/10 text-white w-32"
-          />
-          <Button onClick={handleAddLocation} className="px-4 py-1">
-            Add
-          </Button>
-        </div>
-      </div> */}
-
       {/* Download & Reset Buttons */}
       <div className="flex flex-wrap gap-4 mt-6 rounded-lg">
         <Button className="bg-gradient-to-r rounded-xl text-white from-gray-600 to-gray-500 hover:from-gray-700 hover:to-gray-600 transition-all duration-300 hover:scale-105">

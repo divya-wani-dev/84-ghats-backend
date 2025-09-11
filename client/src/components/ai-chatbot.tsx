@@ -1,5 +1,13 @@
 import { useState, useRef, useEffect } from "react";
-import { MessageSquare, Send, Bot, User, X, Minimize2, Maximize2 } from "lucide-react";
+import {
+  MessageSquare,
+  Send,
+  Bot,
+  User,
+  X,
+  Minimize2,
+  Maximize2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -17,20 +25,26 @@ interface AIChatbotProps {
   userLocation?: { latitude: number; longitude: number } | null;
 }
 
-export default function AIChatbot({ currentGhat, userLocation }: AIChatbotProps) {
+export default function AIChatbot({
+  currentGhat,
+  userLocation,
+}: AIChatbotProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "welcome",
       role: "assistant",
-      content: "Namaste! I am your spiritual guide for the sacred ghats of Varanasi. Ask me about ghat history, rituals, best visiting times, or anything about your spiritual journey. How can I help you today?",
+      content:
+        "Namaste! I am your spiritual guide for the sacred ghats of Varanasi. Ask me about ghat history, rituals, best visiting times, or anything about your spiritual journey. How can I help you today?",
       timestamp: new Date(),
-    }
+    },
   ]);
   const [inputMessage, setInputMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const API_URL = "/api/chat";
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -42,7 +56,7 @@ export default function AIChatbot({ currentGhat, userLocation }: AIChatbotProps)
 
   const generateContext = () => {
     let context = "You are an AI spiritual guide for the 84 Ghats of Varanasi. ";
-    
+
     if (currentGhat) {
       context += `The user is currently at or viewing ${currentGhat.name} (${currentGhat.hindiName}). `;
       context += `This ghat is known for: ${currentGhat.description}. `;
@@ -54,8 +68,9 @@ export default function AIChatbot({ currentGhat, userLocation }: AIChatbotProps)
       context += `The user's GPS location is approximately ${userLocation.latitude}, ${userLocation.longitude}. `;
     }
 
-    context += "Provide helpful, culturally sensitive information about Varanasi ghats, Hindu traditions, spiritual practices, and practical travel advice. Keep responses concise but informative.";
-    
+    context +=
+      "Provide helpful, culturally sensitive information about Varanasi ghats, Hindu traditions, spiritual practices, and practical travel advice. Keep responses concise but informative.";
+
     return context;
   };
 
@@ -69,34 +84,36 @@ export default function AIChatbot({ currentGhat, userLocation }: AIChatbotProps)
       timestamp: new Date(),
     };
 
-    setMessages(prev => [...prev, userMessage]);
+    setMessages((prev) => [...prev, userMessage]);
     setInputMessage("");
     setIsLoading(true);
 
     try {
-      const response = await apiRequest("POST", "/api/chat", {
+      const response = await apiRequest("POST", API_URL, {
         message: inputMessage,
         context: generateContext(),
         currentGhat: currentGhat?.name,
         userLocation,
       });
-
+      const data = await response.json(); 
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
         role: "assistant",
-        content: response.reply,
+        content:
+          data?.reply || "🙏 I’m here to guide you.",
         timestamp: new Date(),
       };
-
-      setMessages(prev => [...prev, assistantMessage]);
+      setMessages((prev) => [...prev, assistantMessage]);
     } catch (error) {
+      console.error("Chat API error:", error);
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
         role: "assistant",
-        content: "I apologize, but I'm having trouble connecting right now. Please check your internet connection or try again later.",
+        content:
+          "⚠️ Sorry, I’m having trouble connecting right now. Please try again later.",
         timestamp: new Date(),
       };
-      setMessages(prev => [...prev, errorMessage]);
+      setMessages((prev) => [...prev, errorMessage]);
     } finally {
       setIsLoading(false);
     }
@@ -110,7 +127,7 @@ export default function AIChatbot({ currentGhat, userLocation }: AIChatbotProps)
   };
 
   const formatTime = (date: Date) => {
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   };
 
   if (!isOpen) {
@@ -129,7 +146,12 @@ export default function AIChatbot({ currentGhat, userLocation }: AIChatbotProps)
   }
 
   return (
-    <div className={`fixed ${isMinimized ? 'bottom-6 right-6 w-80 h-16' : 'bottom-6 right-6 w-96 h-[500px]'} z-50 transition-all duration-300`}>
+    <div
+      className={`fixed ${isMinimized
+          ? "bottom-6 right-6 w-80 h-16"
+          : "bottom-6 right-6 w-96 h-[500px]"
+        } z-50 transition-all duration-300`}
+    >
       <div className="glass-effect rounded-2xl overflow-hidden border border-white/20 shadow-2xl h-full flex flex-col">
         {/* Header */}
         <div className="bg-gradient-to-r from-sacred-blue to-sacred-purple p-4 flex items-center justify-between">
@@ -150,7 +172,11 @@ export default function AIChatbot({ currentGhat, userLocation }: AIChatbotProps)
               className="text-black hover:bg-white/20 p-1"
               data-testid="button-minimize-chatbot"
             >
-              {isMinimized ? <Maximize2 className="h-4 w-4" /> : <Minimize2 className="h-4 w-4" />}
+              {isMinimized ? (
+                <Maximize2 className="h-4 w-4" />
+              ) : (
+                <Minimize2 className="h-4 w-4" />
+              )}
             </Button>
             <Button
               size="sm"
@@ -172,29 +198,35 @@ export default function AIChatbot({ currentGhat, userLocation }: AIChatbotProps)
                 {messages.map((message) => (
                   <div
                     key={message.id}
-                    className={`flex items-start gap-3 ${
-                      message.role === "user" ? "flex-row-reverse" : ""
-                    }`}
+                    className={`flex items-start gap-3 ${message.role === "user" ? "flex-row-reverse" : ""
+                      }`}
                     data-testid={`message-${message.role}-${message.id}`}
                   >
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                      message.role === "user" 
-                        ? "bg-sacred-coral" 
-                        : "bg-gradient-to-r from-sacred-turquoise to-blue-500"
-                    }`}>
+                    <div
+                      className={`w-8 h-8 rounded-full flex items-center justify-center ${message.role === "user"
+                          ? "bg-sacred-coral"
+                          : "bg-gradient-to-r from-sacred-turquoise to-blue-500"
+                        }`}
+                    >
                       {message.role === "user" ? (
                         <User className="h-4 w-4 text-black" />
                       ) : (
                         <Bot className="h-4 w-4 text-black" />
                       )}
                     </div>
-                    <div className={`flex-1 max-w-[280px] ${message.role === "user" ? "text-right" : ""}`}>
-                      <div className={`p-3 rounded-2xl ${
-                        message.role === "user"
-                          ? "bg-sacred-coral text-black ml-auto"
-                          : "bg-white/10 text-black"
-                      }`}>
-                        <p className="text-sm leading-relaxed">{message.content}</p>
+                    <div
+                      className={`flex-1 max-w-[280px] ${message.role === "user" ? "text-right" : ""
+                        }`}
+                    >
+                      <div
+                        className={`p-3 rounded-2xl ${message.role === "user"
+                            ? "bg-sacred-coral text-black ml-auto"
+                            : "bg-white/10 text-black"
+                          }`}
+                      >
+                        <p className="text-sm leading-relaxed">
+                          {message.content}
+                        </p>
                       </div>
                       <p className="text-xs text-blue-200 mt-1">
                         {formatTime(message.timestamp)}
@@ -209,9 +241,18 @@ export default function AIChatbot({ currentGhat, userLocation }: AIChatbotProps)
                     </div>
                     <div className="bg-white/10 p-3 rounded-2xl">
                       <div className="flex gap-1">
-                        <div className="w-2 h-2 bg-white rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
-                        <div className="w-2 h-2 bg-white rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
-                        <div className="w-2 h-2 bg-white rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
+                        <div
+                          className="w-2 h-2 bg-white rounded-full animate-bounce"
+                          style={{ animationDelay: "0ms" }}
+                        />
+                        <div
+                          className="w-2 h-2 bg-white rounded-full animate-bounce"
+                          style={{ animationDelay: "150ms" }}
+                        />
+                        <div
+                          className="w-2 h-2 bg-white rounded-full animate-bounce"
+                          style={{ animationDelay: "300ms" }}
+                        />
                       </div>
                     </div>
                   </div>

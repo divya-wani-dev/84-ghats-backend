@@ -3,7 +3,7 @@ import { Wifi, MapPin, Headphones } from "lucide-react";
 interface StatusBarProps {
   isOnline: boolean;
   gpsActive: boolean;
-  accuracy?: number;
+  accuracy?: number | null;
   offlineReady: boolean;
 }
 

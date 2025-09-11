@@ -16,9 +16,23 @@ interface Ghat {
   description: string;
   latitude: number;
   longitude: number;
-  audioUrl?: string | null;
   imageUrl?: string | null;
   category?: string;
+  audio_mr?: string;
+  audio_en?: string;
+  audio_hi?: string;
+  audio_gu?: string;
+  audio_ta?: string;
+  audio_te?: string;
+  audio_kn?: string;
+  audio_ml?: string;
+  audio_or?: string;
+  audio_ur?: string;
+  audio_fr?: string;
+  audio_de?: string;
+  audio_es?: string;
+  audio_ja?: string;
+  audio_ko?: string;
 }
 
 interface GhatBrowserProps {
@@ -65,45 +79,39 @@ export default function GhatBrowser({ language }: GhatBrowserProps) {
   const [wishlist, setWishlist] = useState<Record<number, boolean>>({});
   const [showWishlist, setShowWishlist] = useState(false);
 
+  const API_BASE =
+    window.location.hostname.includes("ngrok-free.app")
+      ? "https://9f77ee27ddb2.ngrok-free.app"
+      : "http://localhost:5000";
+
+  // Audio cache to preload and reuse audios
+  const audioCache: Record<number, Record<string, HTMLAudioElement>> = {};
+
   // Load wishlist from localStorage
   useEffect(() => {
     const saved = localStorage.getItem("wishlist");
-    if (saved) {
-      setWishlist(JSON.parse(saved));
-    }
+    if (saved) setWishlist(JSON.parse(saved));
   }, []);
 
-  // Save wishlist to localStorage whenever it changes
+  // Save wishlist whenever it changes
   useEffect(() => {
     localStorage.setItem("wishlist", JSON.stringify(wishlist));
   }, [wishlist]);
 
   const toggleWishlist = (ghatId: number) => {
-    setWishlist((prev) => ({
-      ...prev,
-      [ghatId]: !prev[ghatId],
-    }));
+    setWishlist(prev => ({ ...prev, [ghatId]: !prev[ghatId] }));
   };
 
   const { data: allGhats = [], isLoading } = useQuery<Ghat[]>({
     queryKey: ["ghats"],
     queryFn: async () => {
-      const res = await fetch(`http://localhost:5000/api/ghats`);
+      const res = await fetch(`${API_BASE}/api/ghats`);
       if (!res.ok) throw new Error("Failed to fetch ghats");
       return res.json();
     },
   });
 
-  const { data: cloudAudios = { files: [] } } = useQuery({
-    queryKey: ["cloudAudios"],
-    queryFn: async () => {
-      const res = await fetch("http://localhost:5000/api/fetch-audios");
-      if (!res.ok) throw new Error("Failed to fetch cloud audios");
-      return res.json();
-    },
-  });
-
-  const filteredGhats = allGhats.filter((g) => {
+  const filteredGhats = allGhats.filter(g => {
     const term = searchTerm.toLowerCase();
     const matchesSearch =
       !term ||
@@ -115,45 +123,90 @@ export default function GhatBrowser({ language }: GhatBrowserProps) {
     return matchesSearch && matchesSelected && matchesWishlist;
   });
 
-  const playAudio = (ghat: Ghat) => {
+  /** Audio Handlers **/
+
+  const stopAudio = () => {
+    if (currentAudio) {
+      currentAudio.pause();
+      currentAudio.currentTime = 0;
+      setCurrentAudio(null);
+      setPlayingGhatId(null);
+    }
+  };
+
+  const playAudio = async (ghat: Ghat) => {
     const langCode = languageMap[language.toLowerCase()];
     if (!ghat || !langCode) return;
 
-    const regexPart = ghat.name.replace(/[\s-_]+/g, "[-_\\s]+");
-    const regex = new RegExp(`^.*${regexPart}[-_\\s]+${langCode}(_.*)?\\.wav$`, "i");
+    const columnName = `audio_${langCode}` as keyof Ghat;
+    const url = ghat[columnName] as string | undefined;
 
-    const cloudAudio = (cloudAudios.files || []).find((audio: any) =>
-      regex.test(audio?.fileName || "")
-    );
-
-    if (!cloudAudio) {
+    if (!url) {
       toast({
         title: "Audio not available",
-        description: `No audio found for ${ghat.name}`,
+        description: `No audio found for ${ghat.name} (${language})`,
         variant: "destructive",
       });
       return;
     }
 
-    if (currentAudio) {
-      currentAudio.pause();
-      setCurrentAudio(null);
-    }
-
+    // If same ghat clicked → toggle stop
     if (playingGhatId === ghat.id) {
-      setPlayingGhatId(null);
+      stopAudio();
       return;
     }
 
-    const newAudio = new Audio(cloudAudio.url);
-    setPlayingGhatId(ghat.id);
-    setCurrentAudio(newAudio);
+    // Stop any other audio
+    stopAudio();
 
-    newAudio.play().catch(console.error);
-    newAudio.onended = () => {
-      setPlayingGhatId(null);
-      setCurrentAudio(null);
-    };
+    // Preload or reuse audio
+    if (!audioCache[ghat.id]) audioCache[ghat.id] = {};
+    let audio = audioCache[ghat.id][langCode];
+    if (!audio) {
+      audio = new Audio(url);
+      audio.preload = "auto";
+      audioCache[ghat.id][langCode] = audio;
+
+      audio.onended = () => stopAudio();
+    } else {
+      audio.currentTime = 0;
+    }
+
+    setCurrentAudio(audio);
+    setPlayingGhatId(ghat.id);
+
+    try {
+      const playPromise = audio.play();
+      if (playPromise !== undefined) {
+        await playPromise.catch(err => {
+          if (err.name !== "AbortError") console.error(err);
+        });
+      }
+    } catch (err) {
+      console.error("Audio play failed:", err);
+      stopAudio();
+    }
+  };
+
+  const skipForward = () => {
+    if (currentAudio) currentAudio.currentTime = Math.min(currentAudio.currentTime + 5, currentAudio.duration);
+  };
+
+  const skipBackward = () => {
+    if (currentAudio) currentAudio.currentTime = Math.max(currentAudio.currentTime - 5, 0);
+  };
+
+  const preloadAudio = (ghat: Ghat) => {
+    const langCode = languageMap[language.toLowerCase()];
+    const columnName = `audio_${langCode}` as keyof Ghat;
+    const url = ghat[columnName] as string | undefined;
+    if (url && !audioCache[ghat.id]?.[langCode]) {
+      const a = new Audio(url);
+      a.preload = "auto";
+      if (!audioCache[ghat.id]) audioCache[ghat.id] = {};
+      audioCache[ghat.id][langCode] = a;
+      a.load();
+    }
   };
 
   if (isLoading) {
@@ -164,21 +217,7 @@ export default function GhatBrowser({ language }: GhatBrowserProps) {
     );
   }
 
-  const skipForward = () => {
-    if (currentAudio) {
-      currentAudio.currentTime = Math.min(
-        currentAudio.currentTime + 5,
-        currentAudio.duration
-      );
-    }
-  };
-
-  const skipBackward = () => {
-    if (currentAudio) {
-      currentAudio.currentTime = Math.max(currentAudio.currentTime - 5, 0);
-    }
-  };
-
+  /** UI Rendering **/
   return (
     <div className="glass-effect rounded-xl p-6 mt-6">
       {/* Header */}
@@ -188,41 +227,37 @@ export default function GhatBrowser({ language }: GhatBrowserProps) {
           Browse All {allGhats.length} Ghats
         </h2>
 
-        {/* Wishlist + Filter + Cross + Search */}
         <div className="flex items-center gap-2 relative">
-          {/* Wishlist Button */}
+          {/* Wishlist */}
           <Button
             size="sm"
-            variant={showWishlist ? "default" : "default"}
+            variant="default"
             onClick={() => setShowWishlist(!showWishlist)}
             className="flex items-center gap-2 rounded-xl bg-gray"
           >
             {showWishlist ? "Show All" : "Wishlist"}
           </Button>
 
-          {/* Dropdown Filter */}
+          {/* Dropdown */}
           <div className="relative w-64">
             <Button
               size="sm"
-              className="w-full justify-between bg-gray/20 hover:bg-gray/30 text-gray-700 flex items-center"
+              className="w-full justify-between bg-gray/20 hover:bg-gray/30 text-black-700 flex items-center"
               onClick={() => setIsFilterExpanded(!isFilterExpanded)}
             >
               <span>{selectedGhat?.name || "Select a Ghat"}</span>
-              {isFilterExpanded ? (
-                <ChevronUp className="ml-2 h-4 w-4" />
-              ) : (
-                <ChevronDown className="ml-2 h-4 w-4" />
-              )}
+              {isFilterExpanded ? <ChevronUp className="ml-2 h-4 w-4" /> : <ChevronDown className="ml-2 h-4 w-4" />}
             </Button>
 
             {isFilterExpanded && (
               <div className="absolute z-50 mt-1 w-full max-h-64 overflow-y-auto bg-white rounded-lg shadow-lg">
-                {allGhats.map((g) => (
+                {allGhats.map(g => (
                   <div
                     key={g.id}
                     className="px-5 py-2 cursor-pointer hover:bg-gray-100"
-                    onClick={() => {
+                    onClick={e => {
                       setSelectedGhat(g);
+                      e.stopPropagation();
                       setIsFilterExpanded(false);
                     }}
                   >
@@ -234,10 +269,7 @@ export default function GhatBrowser({ language }: GhatBrowserProps) {
           </div>
 
           {selectedGhat && (
-            <X
-              className="h-4 w-4 text-black-600 cursor-pointer"
-              onClick={() => setSelectedGhat(null)}
-            />
+            <X className="h-4 w-4 text-black-600 cursor-pointer" onClick={() => setSelectedGhat(null)} />
           )}
 
           {/* Search */}
@@ -247,7 +279,7 @@ export default function GhatBrowser({ language }: GhatBrowserProps) {
               type="text"
               placeholder="Search by name, Hindi name, or description..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={e => setSearchTerm(e.target.value)}
               className="pl-10 bg-transparent border border-gray/20 custom-placeholder"
             />
           </div>
@@ -258,35 +290,29 @@ export default function GhatBrowser({ language }: GhatBrowserProps) {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-h-96 overflow-y-auto pr-2">
         {filteredGhats.length === 0 ? (
           <div className="col-span-full text-center text-gray-600 py-10">
-            {showWishlist
-              ? "No ghats in your wishlist yet!"
-              : "No ghats found matching your search."}
+            {showWishlist ? "No ghats in your wishlist yet!" : "No ghats found matching your search."}
           </div>
         ) : (
-          filteredGhats.map((ghat) => {
+          filteredGhats.map(ghat => {
             const isExpanded = expandedDescriptions[ghat.id] || false;
             const Icon = categoryIcons[ghat.category as keyof typeof categoryIcons] || Star;
 
             return (
               <div
                 key={ghat.id}
-                onClick={() => setSelectedGhat(ghat)}
+                onMouseEnter={() => preloadAudio(ghat)}
                 className={`bg-gradient-to-br from-sacred-blue to-sacred-purple ${selectedGhat?.id === ghat.id ? "border-2 border-sacred-gold" : ""
                   } rounded-xl p-4 cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg`}
               >
                 <div className="flex items-center justify-between mb-2">
                   <div>
                     <h3 className="text-white font-semibold text-sm">{ghat.name}</h3>
-                    {ghat.hindiName && (
-                      <p className="text-white/70 text-xs italic">{ghat.hindiName}</p>
-                    )}
+                    {ghat.hindiName && <p className="text-white/70 text-xs italic">{ghat.hindiName}</p>}
                   </div>
-
-                  {/* Wishlist Heart Icon */}
                   <Heart
-                    className={`h-5 w-5 cursor-pointer ${wishlist[ghat.id] ? "text-red-500 fill-red-500" : "text-white"
-                      }`}
-                    onClick={(e) => {
+                    className={`h-5 w-5 cursor-pointer ${wishlist[ghat.id] ? "text-red-500 fill-red-500" : "text-white"}`}
+                    onClick={e => {
+                      e.preventDefault();
                       e.stopPropagation();
                       toggleWishlist(ghat.id);
                     }}
@@ -298,12 +324,9 @@ export default function GhatBrowser({ language }: GhatBrowserProps) {
                     {isExpanded ? ghat.description : ghat.description.slice(0, 50)}
                     {ghat.description.length > 50 && (
                       <span
-                        onClick={(e) => {
+                        onClick={e => {
                           e.stopPropagation();
-                          setExpandedDescriptions((prev) => ({
-                            ...prev,
-                            [ghat.id]: !isExpanded,
-                          }));
+                          setExpandedDescriptions(prev => ({ ...prev, [ghat.id]: !isExpanded }));
                         }}
                         className="text-black cursor-pointer ml-1"
                       >
@@ -314,35 +337,13 @@ export default function GhatBrowser({ language }: GhatBrowserProps) {
                 )}
 
                 <div className="flex items-center gap-2 mt-2">
-                  <Button
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      skipBackward();
-                    }}
-                  >
+                  <Button size="sm" onClick={e => { e.stopPropagation(); skipBackward(); }}>
                     <SkipBack className="h-4 w-4" />
                   </Button>
-                  <Button
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      playAudio(ghat);
-                    }}
-                  >
-                    {playingGhatId === ghat.id ? (
-                      <Pause className="h-4 w-4" />
-                    ) : (
-                      <Play className="h-4 w-4" />
-                    )}
+                  <Button size="sm" onClick={e => { e.stopPropagation(); playAudio(ghat); }}>
+                    {playingGhatId === ghat.id ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
                   </Button>
-                  <Button
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      skipForward();
-                    }}
-                  >
+                  <Button size="sm" onClick={e => { e.stopPropagation(); skipForward(); }}>
                     <SkipForward className="h-4 w-4" />
                   </Button>
                 </div>

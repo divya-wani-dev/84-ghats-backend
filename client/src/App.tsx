@@ -28,7 +28,7 @@ function App() {
       const existing = localStorage.getItem("sessionId");
       if (!existing) {
         try {
-          const res = await fetch("http://localhost:5000/api/sessions", {
+          const res = await fetch("/api/sessions", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({

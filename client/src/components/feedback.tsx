@@ -6,10 +6,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
+import { Ghat } from "@shared/schema";
 
 interface FeedbackProps {
   userId: string;
-  selectedGhat: number | null;
+ selectedGhat?: Ghat | null;
 }
 
 interface FeedbackItem {
@@ -24,13 +25,14 @@ export default function Feedback({ userId, selectedGhat }: FeedbackProps) {
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const { toast } = useToast();
+  const API_BASE = import.meta.env.VITE_API_URL;
 
   const ghatId = selectedGhat?.id;
   // Fetch recent feedback
 const { data: recentFeedback = [] } = useQuery<FeedbackItem[]>({
   queryKey: ["recent-feedback"], // ✅ consistent
   queryFn: async () => {
-    const res = await fetch("http://localhost:5000/api/feedback/recent");
+    const res = await fetch(`${API_BASE}/api/feedback/recent`);
     if (!res.ok) throw new Error("Failed to fetch recent feedback");
     return res.json() as Promise<FeedbackItem[]>;
   },
@@ -39,7 +41,7 @@ const { data: recentFeedback = [] } = useQuery<FeedbackItem[]>({
     mutationFn: async (data: any) => {
       return await apiRequest(
         "POST",
-        "http://localhost:5000/api/feedback",
+        `${API_BASE}/api/feedback`,
         data
       );
     },
