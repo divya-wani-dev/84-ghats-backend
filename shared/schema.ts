@@ -2,6 +2,8 @@ import { sql } from "drizzle-orm";
 import { pgTable, text, varchar, real, integer, boolean, timestamp, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import type { GeoJsonObject } from "geojson";
+
 
 export const ghats = pgTable("ghats", {
   id: integer("id").primaryKey(),
@@ -10,13 +12,31 @@ export const ghats = pgTable("ghats", {
   description: text("description").notNull(),
   latitude: real("latitude").notNull(),
   longitude: real("longitude").notNull(),
-  audioUrl: text("audio_url"),
+  cloudUrl: text("cloud_url"),
   imageUrl: text("image_url"),
   category: text("category").notNull().default("sacred"),
   significance: text("significance"),
   timings: text("timings"),
   accessibility: text("accessibility"),
   nearbyAttractions: jsonb("nearby_attractions").$type<string[]>(),
+  boundary: jsonb("boundary").$type<GeoJsonObject | null>(),
+  area: real("area"), // numeric area value (sq meters or sq km)
+  location: text("location"), // store POINT as GeoJSON string or WKT
+  audio_mr: text("audio_mr"), // Marathi
+  audio_en: text("audio_en"), // English
+  audio_hi: text("audio_hi"), // Hindi
+  audio_gu: text("audio_gu"), // Gujarati
+  audio_ta: text("audio_ta"), // Tamil
+  audio_te: text("audio_te"), // Telugu
+  audio_kn: text("audio_kn"), // Kannada
+  audio_ml: text("audio_ml"), // Malayalam
+  audio_or: text("audio_or"), // Odia
+  audio_ur: text("audio_ur"), // Urdu
+  audio_fr: text("audio_fr"), // French
+  audio_de: text("audio_de"), // German
+  audio_es: text("audio_es"), // Spanish
+  audio_ja: text("audio_ja"), // Japanese
+  audio_ko: text("audio_ko"), // Korean
   createdAt: timestamp("created_at").default(sql`now()`),
 });
 
@@ -66,7 +86,29 @@ export const audioContent = pgTable("audio_content", {
   duration: integer("duration"), // in seconds
   fileSize: integer("file_size"), // in bytes
   narrator: text("narrator"),
+  audio_file_path: text("audio_file_path"),
   createdAt: timestamp("created_at").default(sql`now()`),
+});
+
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: text("email").notNull().unique(),
+  username: text("username").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  firstName: text("first_name"),
+  lastName: text("last_name"),
+  avatarUrl: text("avatar_url"),
+  isEmailVerified: boolean("is_email_verified").default(false),
+  role: text("role").default("user"), // user, admin, moderator
+  preferences: jsonb("preferences").$type<{
+    language?: string;
+    tourMode?: string;
+    notifications?: boolean;
+    theme?: string;
+  }>(),
+  lastLoginAt: timestamp("last_login_at"),
+  createdAt: timestamp("created_at").default(sql`now()`),
+  updatedAt: timestamp("updated_at").default(sql`now()`),
 });
 
 export const insertGhatSchema = createInsertSchema(ghats).omit({
@@ -93,6 +135,12 @@ export const insertAudioContentSchema = createInsertSchema(audioContent).omit({
   createdAt: true,
 });
 
+export const insertUserSchema = createInsertSchema(users).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export type Ghat = typeof ghats.$inferSelect;
 export type InsertGhat = z.infer<typeof insertGhatSchema>;
 export type UserProgress = typeof userProgress.$inferSelect;
@@ -103,3 +151,5 @@ export type Feedback = typeof feedback.$inferSelect;
 export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;
 export type AudioContent = typeof audioContent.$inferSelect;
 export type InsertAudioContent = z.infer<typeof insertAudioContentSchema>;
+export type User = typeof users.$inferSelect;
+export type InsertUser = z.infer<typeof insertUserSchema>;
