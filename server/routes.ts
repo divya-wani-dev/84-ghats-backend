@@ -1,15 +1,18 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import { Role, storage } from "./storage";
-import { insertUserProgressSchema, insertUserSessionSchema, insertFeedbackSchema, audioContent } from "@shared/schema";
-import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { type Role, storage } from "./storage";
+import { insertUserProgressSchema, insertUserSessionSchema, insertFeedbackSchema, audioContent, ghats, Ghat } from "@shared/schema";
+import { db, schema } from "./db";
+import { sql, eq } from "drizzle-orm";
 import cloudAudioRoutes from "./cloud-route";
-import { uploadAudioToS3, listAudioFilesFromS3, uploadToS3, listImageFilesFromS3, deleteFileFromS3 } from "./utils/s3";
+import { s3, uploadAudioToS3, listAudioFilesFromS3, uploadToS3, listImageFilesFromS3, deleteFilesFromS3, deleteFileFromS3, deleteAudioByPrefix } from "./utils/s3";
 import multer from "multer";
 import OpenAI from "openai";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import { ListObjectsV2Command } from "@aws-sdk/client-s3";
 
-const upload = multer(); // memory storage
+
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
@@ -102,16 +105,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!req.files || req.files.length === 0) {
       return res.status(400).json({ error: "No files uploaded" });
     }
-
     const uploadedFiles: { originalname: string; url: string }[] = [];
-
     try {
       for (const file of req.files as Express.Multer.File[]) {
         const key = `audios/${file.originalname}`;
         const url = await uploadAudioToS3(file.buffer, key, file.mimetype);
         uploadedFiles.push({ originalname: file.originalname, url });
       }
-
       res.json({ success: true, files: uploadedFiles });
     } catch (err: any) {
       console.error("S3 upload error:", err);
@@ -119,14 +119,81 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/delete-audio/:filename", async (req, res) => {
+
+  // Upload single audio and replace old ones
+  app.post("/api/s3/upload-audio", upload.single("audio"), async (req, res) => {
+    const { id, language } = req.body;
+    const file = req.file;
+
+    if (!id || !language || !file) {
+      return res.status(400).json({ error: "id, language, and audio file are required" });
+    }
+
     try {
-      const filename = req.params.filename;
+      // 1️⃣ Fetch ghat info
+      const ghat = await db.query.ghats.findFirst({
+        where: (ghats, { eq }) => eq(ghats.id, Number(id)),
+      });
+      if (!ghat) return res.status(404).json({ error: "Ghat not found" });
+
+      // 2️⃣ Map language to DB column
+      const languageMap: Record<string, keyof Ghat> = {
+        mr: "audio_mr", en: "audio_en", hi: "audio_hi", gu: "audio_gu",
+        ta: "audio_ta", te: "audio_te", kn: "audio_kn", ml: "audio_ml",
+        or: "audio_or", ur: "audio_ur", fr: "audio_fr", de: "audio_de",
+        es: "audio_es", ja: "audio_ja", ko: "audio_ko",
+      };
+      const columnName = languageMap[language.toLowerCase()];
+      if (!columnName) return res.status(400).json({ error: `Unsupported language: ${language}` });
+
+      // 3️⃣ Collect old files (3 formats)
+      const ghatNameDash = ghat.name.replace(/\s+/g, "-");
+      const prefixes = [
+        `audios/${id}/${language}-`,         // New structured
+        `audios/${id}/`,                     // Old id format
+        `audios/${ghatNameDash}-${language}` // Old flat
+      ];
+
+      const keysToDelete: string[] = [];
+      for (const prefix of prefixes) {
+        const listResult = await s3.send(new ListObjectsV2Command({
+          Bucket: process.env.S3_BUCKET!,
+          Prefix: prefix,
+        }));
+        const matchingKeys = listResult.Contents?.map(obj => obj.Key!).filter(Boolean) || [];
+        keysToDelete.push(...matchingKeys);
+      }
+
+      // 4️⃣ Delete old files
+      if (keysToDelete.length > 0) {
+        await deleteFilesFromS3(keysToDelete);
+        console.log(`Deleted ${keysToDelete.length} old audio(s) for ghat ${id}, lang ${language}`);
+      }
+
+      // 5️⃣ Upload new file
+      const newKey = `audios/${id}/${language}-${Date.now()}-${file.originalname}`;
+      const newUrl = await uploadAudioToS3(file.buffer, newKey, file.mimetype);
+
+      // 6️⃣ Update DB
+      await db.update(ghats).set({ [columnName]: newUrl }).where(eq(ghats.id, Number(id)));
+
+      res.json({ success: true, url: newUrl });
+    } catch (err: any) {
+      console.error("Upload error:", err);
+      res.status(500).json({ error: "Failed to upload/replace audio", details: err.message });
+    }
+  });
+
+  app.delete("/api/delete-audio/*", async (req, res) => {
+    try {
+      const filename = req.params[0]; // this will capture `1/hi-xxxx.wav`
       const key = `audios/${filename}`;
+
       await deleteFileFromS3(key);
+
       res.json({ success: true, message: `Deleted ${filename}` });
     } catch (err: any) {
-      console.log("error", err)
+      console.error("error", err);
       res.status(500).json({ error: "Delete failed", details: err.message });
     }
   });
@@ -160,6 +227,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/audio/download/:ghatId/:language", async (req, res) => {
+    try {
+      const ghatId = parseInt(req.params.ghatId);
+      const language = req.params.language.toLowerCase();
+
+      const languageMap: Record<string, keyof Ghat> = {
+        mr: "audio_mr",
+        en: "audio_en",
+        hi: "audio_hi",
+        gu: "audio_gu",
+        ta: "audio_ta",
+        te: "audio_te",
+        kn: "audio_kn",
+        ml: "audio_ml",
+        or: "audio_or",
+        ur: "audio_ur",
+        fr: "audio_fr",
+        de: "audio_de",
+        es: "audio_es",
+        ja: "audio_ja",
+        ko: "audio_ko",
+      };
+
+      const column = languageMap[language];
+      if (!column) return res.status(400).json({ message: "Unsupported language" });
+
+      const ghat = await storage.getGhatById(ghatId);
+      if (!ghat) return res.status(404).json({ message: "Ghat not found" });
+
+      const audioUrl = ghat[column] as string;
+      if (!audioUrl) return res.status(404).json({ message: "Audio not found for this language" });
+
+      // REDIRECT to S3 URL immediately
+      res.redirect(audioUrl);
+
+    } catch (err: any) {
+      console.error("Download audio error:", err);
+      res.status(500).json({ message: "Failed to download audio", error: err.message });
+    }
+  });
+
   // Fetch audio files from S3
   app.get("/api/fetch-audios", async (req, res) => {
     try {
@@ -171,30 +279,105 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/login", async (req, res) => {
+    try {
+      const email = (req.body.email || "").trim();
+      const password = (req.body.password || "").trim();
+
+      if (!email || !password) {
+        return res.status(400).json({ message: "Email and password are required" });
+      }
+
+      const user = await storage.getUserByEmail(email);
+      if (!user) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      // Compare against hashed password
+      const isMatch = await bcrypt.compare(password, user.passwordHash);
+      if (!isMatch) {
+        return res.status(401).json({ message: "Invalid password" });
+      }
+
+      const token = jwt.sign(
+        { id: user.id, role: user.role },
+        process.env.JWT_SECRET || "supersecretkey",
+        { expiresIn: "7d" }
+      );
+
+      res.json({
+        message: "Login successful",
+        user: {
+          id: user.id,
+          username: user.username,
+          email: user.email,
+          role: user.role,
+          status: user.status,
+          firstName: user.firstName,
+          lastName: user.lastName,
+        },
+        token,
+      });
+    } catch (err: any) {
+      console.error("Login error:", err);
+      res.status(500).json({ message: "Failed to login", error: err.message });
+    }
+  });
+
   app.post("/api/register", async (req, res) => {
     try {
-      const { username, email, password, role } = req.body;
-      const allowedRoles: Role[] = ['admin', 'editor', 'viewer'];
-      if (!allowedRoles.includes(role)) {
-        return res.status(400).json({ message: `Invalid role. Must be one of ${allowedRoles.join(', ')}` });
+      const { username, email, password, role, firstName, lastName } = req.body;
+
+      if (!username || !email || !password || !role) {
+        return res.status(400).json({ message: "All fields are required" });
       }
-      // Hash password before saving (optional but recommended)
-      // import bcrypt from 'bcrypt';
-      // const hashedPassword = await bcrypt.hash(password, 10);
+
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(email)) {
+        return res.status(400).json({ message: "Invalid email format" });
+      }
+
+      if (password.length < 6) {
+        return res.status(400).json({ message: "Password must be at least 6 characters" });
+      }
+
+      const allowedRoles: Role[] = ["admin", "editor", "viewer"];
+      if (!allowedRoles.includes(role)) {
+        return res.status(400).json({
+          message: `Invalid role. Must be one of ${allowedRoles.join(", ")}`
+        });
+      }
+
+      const existingUser = await storage.getUserByEmail(email);
+      if (existingUser) {
+        return res.status(409).json({ message: "Email already registered" });
+      }
+
       const user = await storage.createUser({
         username,
         email,
         password,
         role,
+        firstName,
+        lastName,
       });
-
       res.status(201).json({
         message: "User registered successfully",
-        user: { id: user.id, username: user.username, email: user.email, role: user.role }
+        user: {
+          id: user.id,
+          username: user.username,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          email: user.email,
+          role: user.role,
+          status: user.status,
+          createdAt: user.createdAt,
+        },
       });
-    } catch (error) {
+
+    } catch (error: any) {
       console.error("Register error:", error);
-      res.status(500).json({ message: "Failed to register user" });
+      res.status(500).json({ message: "Failed to register user", error: error.message });
     }
   });
 
@@ -228,6 +411,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(ghat);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch ghat" });
+    }
+  });
+
+  // Fetch all users
+  app.get("/api/users", async (req, res) => {
+    try {
+      const users = await storage.getAllUsers();
+      const userList = users.map(u => ({
+        id: u.id,
+        username: u.username,
+        email: u.email,
+        firstName: u.firstName,
+        lastName: u.lastName,
+        role: u.role
+      }));
+      res.json(userList);
+    } catch (err: any) {
+      console.error("Failed to fetch users:", err);
+      res.status(500).json({ message: "Failed to fetch users", error: err.message });
+    }
+  });
+
+  app.put("/api/ghats/:id", async (req, res) => {
+    try {
+      const ghatId = parseInt(req.params.id);
+      if (isNaN(ghatId)) {
+        return res.status(400).json({ message: "Invalid ghat ID" });
+      }
+      const { name, latitude, longitude, description } = req.body;
+      const updatedGhat = await storage.updateGhatById(ghatId, {
+        name,
+        latitude,
+        longitude,
+        description,
+      });
+
+      if (!updatedGhat) {
+        return res.status(404).json({ message: "Ghat not found" });
+      }
+
+      res.json({
+        message: "Ghat updated successfully",
+        ghat: updatedGhat,
+      });
+    } catch (error) {
+      console.error("Error updating ghat:", error);
+      res.status(500).json({ message: "Failed to update ghat" });
     }
   });
 
@@ -265,6 +495,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/users/:userId/stats", async (req, res) => {
+    try {
+      const userId = req.params.userId;
+
+      // 1️⃣ Get user progress
+      const progress = await storage.getUserProgress(userId);
+      // Count visited ghats (assuming `visited` is boolean or `ghatsVisited` in session)
+      const visitedGhats = progress.filter(p => p.visited).length;
+
+      // Collect languages & tourModes
+      const languages = Array.from(new Set(progress.map(p => p.language).filter(Boolean)));
+      const tourModes = Array.from(new Set(progress.map(p => p.tourMode).filter(Boolean)));
+
+      // 2️⃣ Get user sessions
+      const sessions = await storage.getUserSessions(userId); // should match your type
+
+      // Sum totalDistance (your type uses totalDistance)
+      const totalDistance = sessions.reduce(
+        (sum, s) => sum + (s.totalDistance || 0),
+        0
+      );
+
+      // Get earliest startTime and latest endTime
+      const startTime = sessions.length > 0 ? sessions[0].startTime : null;
+      const endTime = sessions.length > 0 ? sessions[sessions.length - 1].endTime : null;
+
+      res.json({
+        visitedGhats,
+        startTime,
+        endTime,
+        totalDistance,
+        languages,
+        tourModes,
+      });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ message: "Failed to fetch user stats" });
+    }
+  });
+
+
   // User sessions routes
   // Create session
   app.post("/api/sessions", async (req, res) => {
@@ -272,8 +543,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const validatedData = insertUserSessionSchema.parse(req.body);
       const session = await storage.createUserSession(validatedData);
       res.json(session);
-    } catch (error) {
-      res.status(400).json({ message: "Failed to create session" });
+    } catch (error: any) {
+      console.error("Create Session Error:", error);
+      res.status(400).json({ message: "Failed to create session", error: error.issues || error.message });
     }
   });
 
@@ -281,21 +553,121 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/sessions/:sessionId", async (req, res) => {
     try {
       const { sessionId } = req.params;
-      const session = await storage.updateUserSession(sessionId, req.body);
-      res.json(session);
+      const { totalTime, ...rest } = req.body;
+
+      // If totalTime is sent, add it instead of replacing
+      let updateData: any = { ...rest };
+
+      if (typeof totalTime === "number") {
+        updateData.totalTime = sql`${schema.userSessions.totalTime} + ${Math.floor(totalTime)}`;
+      }
+
+      const session = await db
+        .update(schema.userSessions)
+        .set(updateData)
+        .where(eq(schema.userSessions.id, sessionId))
+        .returning();
+
+      if (!session || session.length === 0) {
+        return res.status(404).json({ message: "Session not found" });
+      }
+
+      res.json(session[0]);
     } catch (error) {
+      console.error("Update session error:", error);
       res.status(400).json({ message: "Failed to update session" });
     }
   });
 
-  // Fetch session
+
+  app.post("/api/sessions/:sessionId/end", async (req, res) => {
+    const { sessionId } = req.params;
+    const { totalDistance } = req.body;
+    console.log("session end")
+    const session = await storage.updateUserSession(sessionId, {
+      endTime: new Date(),
+      totalDistance,
+    });
+
+    res.json(session);
+  });
+
+  // Fetch session by ID
   app.get("/api/sessions/:sessionId", async (req, res) => {
     try {
       const { sessionId } = req.params;
-      const session = await storage.getSessionById(sessionId);
+      // Assuming you have a storage method to get session by ID
+      const session = await storage.getUserSessions(sessionId);
+      if (!session) {
+        return res.status(404).json({ message: "Session not found" });
+      }
       res.json(session);
     } catch (error) {
-      res.status(500).json({ message: "Failed to fetch session" });
+      console.error("Failed to fetch session:", error);
+      res.status(400).json({ message: "Failed to fetch session" });
+    }
+  });
+
+  app.get("/api/users/:userId/sessions", async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const sessions = await storage.getUserSessions(userId);
+
+      if (!sessions || sessions.length === 0) {
+        return res.status(404).json({ message: "No sessions found for this user" });
+      }
+
+      res.json(sessions);
+    } catch (error) {
+      console.error("Failed to fetch user sessions:", error);
+      res.status(400).json({ message: "Failed to fetch user sessions" });
+    }
+  });
+
+  app.get("/api/users/:userId/sessions/:sessionId", async (req, res) => {
+    try {
+      const { userId, sessionId } = req.params;
+
+      const session = await storage.getSessionByUser(userId, sessionId);
+
+      if (!session) {
+        return res.status(404).json({ message: "Session not found for this user" });
+      }
+      res.json(session);
+    } catch (error) {
+      console.error("Failed to fetch user session:", error);
+      res.status(400).json({ message: "Failed to fetch user session" });
+    }
+  });
+
+  app.get("/api/user/:userId/sessions/summary", async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const sessions = await storage.getUserSessions(userId);
+
+      if (!sessions || sessions.length === 0) {
+        return res.status(404).json({ message: "No sessions found for this user" });
+      }
+
+      // Aggregate totals
+      const totals = sessions.reduce(
+        (acc, session) => {
+          acc.totalDistance += session.totalDistance || 0;
+          acc.totalTime += session.totalTime || 0;
+          acc.ghatsVisited += session.ghatsVisited || 0;
+          return acc;
+        },
+        { totalDistance: 0, totalTime: 0, ghatsVisited: 0 }
+      );
+
+      res.json({
+        userId,
+        sessionCount: sessions.length,
+        ...totals,
+      });
+    } catch (error) {
+      console.error("Failed to fetch user sessions summary:", error);
+      res.status(400).json({ message: "Failed to fetch user sessions summary" });
     }
   });
 
@@ -307,6 +679,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(feedback);
     } catch (error) {
       res.status(400).json({ message: "Failed to create feedback" });
+    }
+  });
+
+  // Update feedback status (admin only)
+  app.put("/api/feedback/:id/status", async (req, res) => {
+    const { id } = req.params;
+    const { status } = req.body; // approved, hidden, reported
+
+    if (!["approved", "hidden", "reported"].includes(status)) {
+      return res.status(400).json({ error: "Invalid status" });
+    }
+
+    try {
+      // Update feedback status using your storage or ORM
+     const updated = await storage.updateFeedbackStatus(id, status);
+      res.json(updated);
+    } catch (error) {
+      console.error("Failed to update feedback status:", error);
+      res.status(500).json({ message: "Failed to update feedback status" });
     }
   });
 
@@ -333,8 +724,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Fetch all audio contents for a given ghat
   app.get("/api/audio/:ghatId", async (req, res) => {
     try {
-      const ghatId = Number(req.params.ghatId); 
-
+      const ghatId = Number(req.params.ghatId);
       const result = await db.select()
         .from(audioContent)
         .where(eq(audioContent.ghatId, ghatId));
@@ -342,7 +732,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (result.length === 0) {
         return res.status(404).json({ message: "No audio found for this ghat" });
       }
-
       res.json(result);
     } catch (err) {
       console.error("Error fetching audio:", err);

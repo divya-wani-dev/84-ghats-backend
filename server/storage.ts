@@ -1,12 +1,13 @@
-import { 
-  type Ghat, type UserProgress, type UserSession, type Feedback, type AudioContent, 
-  type InsertGhat, type InsertUserProgress, type InsertUserSession, type InsertFeedback, type InsertAudioContent, 
-  audioContent 
+import {
+  type Ghat, type UserProgress, type UserSession, type Feedback, type AudioContent,
+  type InsertGhat, type InsertUserProgress, type InsertUserSession, type InsertFeedback, type InsertAudioContent,
+  audioContent, type users
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { DatabaseStorage } from "./db-storage";
 import { db } from "./db";
 import { eq } from "drizzle-orm";
+import bcrypt from "bcryptjs";
 
 // ---------------------
 // User Roles & Interface
@@ -17,15 +18,24 @@ export interface User {
   id: string;
   username: string;
   email: string;
-  password: string;
-  role: Role;
-  createdAt: Date;
+  passwordHash: string;   // ✅ match DB
+  role: Role | null;
+  createdAt: Date | null;
+  updatedAt: Date | null;
+  status: "active" | "inactive" | "suspended";  // ✅ add this if you need it
+  firstName?: string | null;
+  lastName?: string | null;
+  avatarUrl?: string | null;
+  isEmailVerified?: boolean | null;
+  preferences?: Record<string, any> | null;
+  lastLoginAt?: Date | null;
 }
 
 // ---------------------
 // Storage Interface
 // ---------------------
 export interface IStorage {
+  updateGhatById(ghatId: number, arg1: { name: any; latitude: any; longitude: any; description: any; }): unknown;
   // Ghats
   getAllGhats(): Promise<Ghat[]>;
   getGhatById(id: number): Promise<Ghat | undefined>;
@@ -41,22 +51,31 @@ export interface IStorage {
   createUserSession(session: InsertUserSession): Promise<UserSession>;
   updateUserSession(sessionId: string, updates: Partial<InsertUserSession>): Promise<UserSession>;
   getUserSessions(userId: string): Promise<UserSession[]>;
-  getSessionById(sessionId: string): Promise<UserSession | undefined>;
+  getSessionById(sessionId: string): Promise<UserSession | null | undefined>;
+  getSessionStats(sessionId: string): Promise<{
+    visitedGhats: number;
+    startTime: Date | null;
+    endTime: Date | null;
+    totalDistance: number | null;
+    language: string | null;
+    tourMode: string | null;
+  }>;
 
   // Feedback
   createFeedback(feedback: InsertFeedback): Promise<Feedback>;
   getFeedbackByGhat(ghatId: number): Promise<Feedback[]>;
   getRecentFeedback(limit?: number): Promise<Feedback[]>;
-
+updateFeedbackStatus(feedbackId: string, status: "approved" | "hidden" | "reported"): Promise<Feedback>;
   // Audio Content
   getAudioContent(ghatId: number, language: string): Promise<AudioContent | undefined>;
   getAudioContentByLanguage(language: string): Promise<AudioContent[]>;
   getAudioContentByGhat(ghatId: number): Promise<AudioContent[]>;
 
   // Users
-  createUser(user: { username: string; email: string; password: string; role: Role }): Promise<User>;
+  createUser(user: { username: string; email: string; password: string; firstName: string; lastName: string; role: Role }): Promise<User>;
   getUserById(userId: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
+  getAllUsers(): Promise<Pick<User, 'firstName' | 'lastName' | 'email' | 'createdAt' | 'role'>[]>;
 }
 
 // ---------------------
@@ -78,9 +97,29 @@ export class MemStorage implements IStorage {
   // ---------------------
   // Users
   // ---------------------
-  async createUser({ username, email, password, role }: { username: string; email: string; password: string; role: Role }): Promise<User> {
+  async createUser({ username, email, password, role, firstName = null,
+    lastName = null, }: {
+      username: string; email: string; password: string; role: Role, firstName?: string | null;
+      lastName?: string | null;
+    }): Promise<User> {
     const id = randomUUID();
-    const newUser: User = { id, username, email, password, role, createdAt: new Date() };
+    const passwordHash = await bcrypt.hash(password, 10); // hash password
+    const newUser: User = {
+      id,
+      username,
+      email,
+      passwordHash,
+      role,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      status: "active",
+      firstName,
+      lastName,
+      avatarUrl: null,
+      isEmailVerified: false,
+      preferences: null,
+      lastLoginAt: null
+    };
     this.users.set(id, newUser);
     return newUser;
   }
@@ -93,27 +132,52 @@ export class MemStorage implements IStorage {
     return Array.from(this.users.values()).find(u => u.email === email);
   }
 
+  async getAllUsers(): Promise<Pick<User, 'id' | 'username' | 'firstName' | 'lastName' | 'email' | 'createdAt' | 'role'>[]> {
+    return Array.from(this.users.values()).map(u => ({
+      id: u.id,
+      username: u.username,
+      firstName: u.firstName,
+      lastName: u.lastName,
+      email: u.email,
+      createdAt: u.createdAt,
+      role: u.role
+    }));
+  }
+
+  async getSessionStats(sessionId: string) {
+    const session = this.userSessions.get(sessionId);
+    if (!session) throw new Error("Session not found");
+
+    const sessionProgress = Array.from(this.userProgress.values()).filter(
+      p => p.userId === session.userId && p.sessionId === sessionId
+    );
+
+    const visitedGhats = sessionProgress.filter(p => p.visited).length;
+
+    return {
+      visitedGhats,
+      startTime: session.startTime,
+      endTime: session.endTime,
+      totalDistance: session.totalDistance,
+      language: session.language,
+      tourMode: session.tourMode,
+    };
+  }
+
   async getSessionById(sessionId: string): Promise<UserSession | undefined> {
-  return this.userSessions.get(sessionId);
-}
+    return this.userSessions.get(sessionId);
+  }
 
   // ---------------------
   // Ghats
   // ---------------------
   private initializeGhats() {
-    const sampleGhats: Ghat[] = [
-      { id: 1, name: "Dashashwamedh Ghat", hindiName: "दशाश्वमेध घाट", description: "Most famous ghat in Varanasi...", latitude: 25.3015, longitude: 83.0164, audioUrl: "/audio/dashashwamedh-ghat.mp3", imageUrl: "/images/dashashwamedh-ghat.jpg", category: "main", significance: "Primary religious and cultural center", timings: "24/7, Aarti at 6:45 PM", accessibility: "Accessible by boat and road", nearbyAttractions: ["Kashi Vishwanath Temple", "Manikarnika Ghat"], createdAt: new Date() },
-      { id: 2, name: "Manikarnika Ghat", hindiName: "मणिकर्णिका घाट", description: "One of the oldest and most sacred cremation ghats...", latitude: 25.3075, longitude: 83.0188, audioUrl: "/audio/manikarnika-ghat.mp3", imageUrl: "/images/manikarnika-ghat.jpg", category: "cremation", significance: "Sacred cremation ground", timings: "24/7", accessibility: "Accessible by boat and narrow lanes", nearbyAttractions: ["Scindia Ghat", "Jalashayi Ghat"], createdAt: new Date() },
-      { id: 3, name: "Assi Ghat", hindiName: "असी घाट", description: "Southernmost ghat of Varanasi...", latitude: 25.2820, longitude: 83.0086, audioUrl: "/audio/assi-ghat.mp3", imageUrl: "/images/assi-ghat.jpg", category: "peaceful", significance: "Morning prayers and meditation", timings: "5:00 AM - 10:00 PM", accessibility: "Easy road access, parking available", nearbyAttractions: ["Tulsi Ghat", "Ganga Mahal Ghat"], createdAt: new Date() }
-    ];
+    const sampleGhats: Ghat[] = [];
     sampleGhats.forEach(ghat => this.ghats.set(ghat.id, ghat));
   }
 
   private initializeAudioContent() {
-    const audioContents: AudioContent[] = [
-      { id: randomUUID(), ghatId: 1, language: "english", title: "Dashashwamedh Ghat - The Heart of Varanasi", audioUrl: "/audio/dashashwamedh-english.mp3", transcript: "Welcome to Dashashwamedh Ghat...", duration: 420, fileSize: 6720000, narrator: "Dr. Rajesh Sharma", createdAt: new Date() },
-      { id: randomUUID(), ghatId: 1, language: "hindi", title: "दशाश्वमेध घाट - वाराणसी का हृदय", audioUrl: "/audio/dashashwamedh-hindi.mp3", transcript: "दशाश्वमेध घाट में आपका स्वागत है...", duration: 450, fileSize: 7200000, narrator: "डॉ. प्रिया शर्मा", createdAt: new Date() }
-    ];
+    const audioContents: AudioContent[] = [];
     audioContents.forEach(content => this.audioContent.set(`${content.ghatId}-${content.language}`, content));
   }
 
@@ -127,7 +191,7 @@ export class MemStorage implements IStorage {
   async updateUserProgress(userId: string, ghatId: number, progressUpdate: Partial<InsertUserProgress>): Promise<UserProgress> {
     const existing = await this.getGhatProgress(userId, ghatId);
     if (existing) { const updated = { ...existing, ...progressUpdate }; this.userProgress.set(existing.id, updated); return updated; }
-    const newProgress: UserProgress = { id: randomUUID(), userId, ghatId, visited: false, audioCompleted: false, visitedAt: null, listeningTime: 0, rating: null, notes: null, createdAt: new Date(), ...progressUpdate };
+    const newProgress: UserProgress = { id: randomUUID(), userId, ghatId, visited: false, audioCompleted: false, visitedAt: null, listeningTime: 0, rating: null, notes: null, sessionId: null, createdAt: new Date(), ...progressUpdate };
     this.userProgress.set(newProgress.id, newProgress); return newProgress;
   }
 
@@ -137,9 +201,12 @@ export class MemStorage implements IStorage {
 
   async createFeedback(feedbackData: InsertFeedback): Promise<Feedback> { const newFeedback: Feedback = { id: randomUUID(), createdAt: new Date(), category: "general", isAnonymous: false, comment: null, ...feedbackData, ghatId: feedbackData.ghatId || null }; this.feedback.set(newFeedback.id, newFeedback); return newFeedback; }
   async getFeedbackByGhat(ghatId: number): Promise<Feedback[]> { return Array.from(this.feedback.values()).filter(fb => fb.ghatId === ghatId); }
-  async getRecentFeedback(limit: number = 10): Promise<Feedback[]> { return Array.from(this.feedback.values()).sort((a,b)=> (b.createdAt?.getTime()||0)-(a.createdAt?.getTime()||0)).slice(0, limit); }
+  async getRecentFeedback(limit: number = 10): Promise<Feedback[]> { return Array.from(this.feedback.values()).sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0)).slice(0, limit); }
+ async updateFeedbackStatus(feedbackId: string, status: "approved" | "hidden" | "reported"): Promise<Feedback> {
+    const fb = this.feedback.get(feedbackId); if (!fb) throw new Error("Feedback not found"); fb.status = status; this.feedback.set(feedbackId, fb); return fb;
+  }
 
-  async getAudioContent(ghatId: number, language: string): Promise<AudioContent|undefined> { return this.audioContent.get(`${ghatId}-${language}`); }
+  async getAudioContent(ghatId: number, language: string): Promise<AudioContent | undefined> { return this.audioContent.get(`${ghatId}-${language}`); }
   async getAudioContentByLanguage(language: string): Promise<AudioContent[]> { return Array.from(this.audioContent.values()).filter(c => c.language === language); }
   async getAudioContentByGhat(ghatId: number) { return db.select().from(audioContent).where(eq(audioContent.ghatId, ghatId)); }
 }

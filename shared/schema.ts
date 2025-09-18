@@ -38,6 +38,7 @@ export const ghats = pgTable("ghats", {
   audio_ja: text("audio_ja"), // Japanese
   audio_ko: text("audio_ko"), // Korean
   createdAt: timestamp("created_at").default(sql`now()`),
+  updatedAt: timestamp("updated_at").defaultNow().$onUpdate(() => new Date()),
 });
 
 export const userProgress = pgTable("user_progress", {
@@ -50,6 +51,7 @@ export const userProgress = pgTable("user_progress", {
   listeningTime: integer("listening_time").default(0), // in seconds
   rating: integer("rating"), // 1-5 stars
   notes: text("notes"),
+  sessionId: varchar("session_id"), // ✅ new column
   createdAt: timestamp("created_at").default(sql`now()`),
 });
 
@@ -71,7 +73,8 @@ export const feedback = pgTable("feedback", {
   ghatId: integer("ghat_id").references(() => ghats.id),
   rating: integer("rating").notNull(), // 1-5 stars
   comment: text("comment"),
-  category: text("category").default("general"), // general, audio, navigation, content
+  category: text("category").default("general"),
+  status: text("status").default("pending"), 
   isAnonymous: boolean("is_anonymous").default(false),
   createdAt: timestamp("created_at").default(sql`now()`),
 });
@@ -121,9 +124,17 @@ export const insertUserProgressSchema = createInsertSchema(userProgress).omit({
   createdAt: true,
 });
 
-export const insertUserSessionSchema = createInsertSchema(userSessions).omit({
-  id: true,
-});
+export const insertUserSessionSchema = createInsertSchema(userSessions)
+  .omit({ id: true })
+  .extend({
+    startTime: z.preprocess((val) => {
+      if (typeof val === "string" || val instanceof Date) return new Date(val);
+    }, z.date()),
+    endTime: z.preprocess((val) => {
+      if (!val) return undefined;
+      if (typeof val === "string" || val instanceof Date) return new Date(val);
+    }, z.date().optional()),
+  });
 
 export const insertFeedbackSchema = createInsertSchema(feedback).omit({
   id: true,
