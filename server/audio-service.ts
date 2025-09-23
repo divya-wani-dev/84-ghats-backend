@@ -1,11 +1,9 @@
 import { promises as fs } from 'fs';
 import path from 'path';
-import { v4 as uuidv4 } from 'uuid';
 import { storage } from './storage';
 import { generateTTS } from './tts-service';
 import { db } from './db';
-import { audioContent } from '../shared/schema';
-import { eq } from 'drizzle-orm';
+import { audioContent } from './shared/schema';
 
 const AUDIO_CACHE_DIR = path.join(process.cwd(), 'audio-cache');
 const MAX_CACHE_SIZE = 1000; // Maximum number of cached files

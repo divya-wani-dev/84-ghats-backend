@@ -1,6 +1,4 @@
 import { db, schema } from './db';
-import { ghatsData } from './ghats-data';
-import { audioContentData } from './audio-data';
 
 async function seed() {
   console.log('🌱 Starting database seed...');
@@ -15,18 +13,18 @@ async function seed() {
     await db.delete(schema.ghats);
 
     // Insert ghats
-    console.log('Inserting ghats...');
-    for (const ghat of ghatsData) {
-      await db.insert(schema.ghats).values(ghat);
-    }
-    console.log(`✅ Inserted ${ghatsData.length} ghats`);
+    // console.log('Inserting ghats...');
+    // for (const ghat of ghatsData) {
+    //   await db.insert(schema.ghats).values(ghat);
+    // }
+    // console.log(`✅ Inserted ${ghatsData.length} ghats`);
 
-    // Insert audio content
-    console.log('Inserting audio content...');
-    for (const audio of audioContentData) {
-      await db.insert(schema.audioContent).values(audio);
-    }
-    console.log(`✅ Inserted ${audioContentData.length} audio content entries`);
+    // // Insert audio content
+    // console.log('Inserting audio content...');
+    // for (const audio of audioContentData) {
+    //   await db.insert(schema.audioContent).values(audio);
+    // }
+    // console.log(`✅ Inserted ${audioContentData.length} audio content entries`);
 
     console.log('🎉 Database seed completed successfully!');
   } catch (error) {

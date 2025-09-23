@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, real, integer, boolean, timestamp, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, real, integer, boolean, timestamp, jsonb, serial, uuid } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import type { GeoJsonObject } from "geojson";
@@ -13,7 +13,7 @@ export const ghats = pgTable("ghats", {
   latitude: real("latitude").notNull(),
   longitude: real("longitude").notNull(),
   cloudUrl: text("cloud_url"),
-  imageUrl: text("image_url"),
+  imageUrls: jsonb("image_urls").$type<string[]>(),
   category: text("category").notNull().default("sacred"),
   significance: text("significance"),
   timings: text("timings"),
@@ -48,10 +48,10 @@ export const userProgress = pgTable("user_progress", {
   visited: boolean("visited").default(false),
   audioCompleted: boolean("audio_completed").default(false),
   visitedAt: timestamp("visited_at"),
-  listeningTime: integer("listening_time").default(0), // in seconds
-  rating: integer("rating"), // 1-5 stars
+  listeningTime: integer("listening_time").default(0), 
+  rating: integer("rating"), 
   notes: text("notes"),
-  sessionId: varchar("session_id"), // ✅ new column
+  sessionId: varchar("session_id"),
   createdAt: timestamp("created_at").default(sql`now()`),
 });
 
@@ -60,8 +60,8 @@ export const userSessions = pgTable("user_sessions", {
   userId: varchar("user_id").notNull(),
   startTime: timestamp("start_time").default(sql`now()`),
   endTime: timestamp("end_time"),
-  totalDistance: real("total_distance").default(0), // in km
-  totalTime: integer("total_time").default(0), // in seconds
+  totalDistance: real("total_distance").default(0),
+  totalTime: integer("total_time").default(0), 
   ghatsVisited: integer("ghats_visited").default(0),
   language: text("language").default("english"),
   tourMode: text("tour_mode").default("auto"),
@@ -71,10 +71,10 @@ export const feedback = pgTable("feedback", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull(),
   ghatId: integer("ghat_id").references(() => ghats.id),
-  rating: integer("rating").notNull(), // 1-5 stars
+  rating: integer("rating").notNull(), 
   comment: text("comment"),
   category: text("category").default("general"),
-  status: text("status").default("pending"), 
+  status: text("status").default("pending"),
   isAnonymous: boolean("is_anonymous").default(false),
   createdAt: timestamp("created_at").default(sql`now()`),
 });
@@ -86,8 +86,8 @@ export const audioContent = pgTable("audio_content", {
   title: text("title").notNull(),
   audioUrl: text("audio_url").notNull(),
   transcript: text("transcript"),
-  duration: integer("duration"), // in seconds
-  fileSize: integer("file_size"), // in bytes
+  duration: integer("duration"), 
+  fileSize: integer("file_size"),
   narrator: text("narrator"),
   audio_file_path: text("audio_file_path"),
   createdAt: timestamp("created_at").default(sql`now()`),
@@ -102,7 +102,8 @@ export const users = pgTable("users", {
   lastName: text("last_name"),
   avatarUrl: text("avatar_url"),
   isEmailVerified: boolean("is_email_verified").default(false),
-  role: text("role").default("user"), // user, admin, moderator
+  role: text("role").default("user"),
+  status: text("status").default("active"),
   preferences: jsonb("preferences").$type<{
     language?: string;
     tourMode?: string;
@@ -113,6 +114,16 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at").default(sql`now()`),
   updatedAt: timestamp("updated_at").default(sql`now()`),
 });
+
+export const auditLogs = pgTable("audit_logs", {
+  id: uuid("id").primaryKey().defaultRandom(), // ID auto-generated
+  action: text("action").notNull(),
+  performedBy: text("performed_by").notNull(),
+  target: text("target"),
+  details: text("details"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 
 export const insertGhatSchema = createInsertSchema(ghats).omit({
   id: true,
@@ -127,10 +138,10 @@ export const insertUserProgressSchema = createInsertSchema(userProgress).omit({
 export const insertUserSessionSchema = createInsertSchema(userSessions)
   .omit({ id: true })
   .extend({
-    startTime: z.preprocess((val) => {
+    startTime: z.preprocess((val: string | number | Date) => {
       if (typeof val === "string" || val instanceof Date) return new Date(val);
     }, z.date()),
-    endTime: z.preprocess((val) => {
+    endTime: z.preprocess((val: string | number | Date) => {
       if (!val) return undefined;
       if (typeof val === "string" || val instanceof Date) return new Date(val);
     }, z.date().optional()),
@@ -151,6 +162,9 @@ export const insertUserSchema = createInsertSchema(users).omit({
   createdAt: true,
   updatedAt: true,
 });
+
+export type AuditLog = typeof auditLogs.$inferSelect;
+export type InsertAuditLog = typeof auditLogs.$inferInsert;
 
 export type Ghat = typeof ghats.$inferSelect;
 export type InsertGhat = z.infer<typeof insertGhatSchema>;
