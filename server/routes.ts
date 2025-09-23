@@ -870,8 +870,8 @@ Respond in a warm, respectful manner befitting a spiritual guide. Provide accura
   });
 
   // Mount tourism routes
-  const tourismRoutes = await import('./tourism-routes');
-  app.use('/api/tourism', tourismRoutes.default || tourismRoutes);
+  // const tourismRoutes = await import('./tourism-routes');
+  // app.use('/api/tourism', tourismRoutes.default || tourismRoutes);
 
   const httpServer = createServer(app);
   return httpServer;
