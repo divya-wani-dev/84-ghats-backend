@@ -40,7 +40,7 @@ app.use((req, _res, next) => {
     userEmail = String(req.headers["x-user-email"]);
   }
 
-  storage.setCurrentUser(userEmail);
+  // storage.setCurrentUser(userEmail);
   next();
 });
 
