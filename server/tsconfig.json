@@ -2,15 +2,19 @@
   "compilerOptions": {
     "target": "ES2020",
     "module": "CommonJS",
-    "rootDir": "./",
-    "outDir": "./dist",
+    "rootDir": "./server",          // only backend source
+    "outDir": "./dist/server",
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
     "moduleResolution": "node",
     "resolveJsonModule": true,
-    "types": ["node"]
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": {
+      "@shared/*": ["shared/*"]
+    }
   },
-  "include": ["**/*.ts", "../shared/**/*"],
-  "exclude": ["node_modules", "dist", "**/*.test.ts"]
+  "include": ["server/**/*", "shared/**/*"],  // only backend/shared
+  "exclude": ["node_modules", "dist", "**/*.test.ts", "../vite.config.ts"]
 }

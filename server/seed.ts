@@ -13,7 +13,7 @@ async function seed() {
     await db.delete(schema.ghats);
 
     // Insert ghats
-    // console.log('Inserting ghats...');
+    console.log('Inserting ghats...');
     // for (const ghat of ghatsData) {
     //   await db.insert(schema.ghats).values(ghat);
     // }
