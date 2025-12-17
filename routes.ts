@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { type Role, storage } from "./storage";
-import { insertUserProgressSchema, insertUserSessionSchema, insertFeedbackSchema, audioContent, ghats, Ghat } from "./shared/schema";
+import { insertUserProgressSchema, insertUserSessionSchema, insertFeedbackSchema, audioContent, ghats, Ghat, auditLogs } from "./shared/schema";
 import { db, schema } from "./db";
 import { sql, eq } from "drizzle-orm";
 import { s3, uploadAudioToS3, listAudioFilesFromS3, uploadToS3, listImageFilesFromS3, deleteFilesFromS3, deleteFileFromS3, deleteAudioByPrefix } from "./utils/s3";
@@ -10,6 +10,8 @@ import OpenAI from "openai";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { ListObjectsV2Command } from "@aws-sdk/client-s3";
+import { createAuditLog, getAllAuditLogs } from "./utils/auditLog"
+import { authenticateToken } from "./middleware/auth";
 
 
 const openai = new OpenAI({
@@ -292,16 +294,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Unauthorized" });
       }
 
-      // Compare against hashed password
       const isMatch = await bcrypt.compare(password, user.passwordHash);
       if (!isMatch) {
         return res.status(401).json({ message: "Invalid password" });
       }
 
+      // Generate JWT token
       const token = jwt.sign(
-        { id: user.id, role: user.role },
-        process.env.JWT_SECRET || "supersecretkey",
-        { expiresIn: "7d" }
+        { id: user.id, email: user.email }, // payload
+        process.env.JWT_SECRET!,            // secret
+        { expiresIn: "1h" }                 // options
       );
 
       res.json({
@@ -323,6 +325,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+
   app.post("/api/register", async (req, res) => {
     try {
       const { username, email, password, role, firstName, lastName } = req.body;
@@ -340,7 +343,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Password must be at least 6 characters" });
       }
 
-      const allowedRoles: Role[] = ["admin", "editor", "viewer"];
+      const allowedRoles: Role[] = ["Admin", "Editor", "Viewer"];
       if (!allowedRoles.includes(role)) {
         return res.status(400).json({
           message: `Invalid role. Must be one of ${allowedRoles.join(", ")}`
@@ -423,7 +426,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         email: u.email,
         firstName: u.firstName,
         lastName: u.lastName,
-        role: u.role
+        role: u.role,
+        status: u.status,
+        createdAt: u.createdAt
       }));
       res.json(userList);
     } catch (err: any) {
@@ -431,6 +436,91 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to fetch users", error: err.message });
     }
   });
+
+  app.post("/api/create/user", authenticateToken, async (req, res) => {
+    try {
+      const loggedInUser = req.user; // ✅ logged-in user from token
+      const { username, email, password, firstName, lastName, role, status } = req.body;
+
+      if (!username || !email || !password || !role) {
+        return res.status(400).json({ message: "Missing required fields" });
+      }
+
+      // Check if user exists
+      const existingUser = await storage.getUserByEmail(email);
+      if (existingUser) {
+        return res.status(400).json({ message: "Email already exists" });
+      }
+
+      // Create new user
+      const newUser = await storage.createUser({
+        username, email, password, firstName, lastName, role, status,
+      });
+
+      // ✅ Audit log: store the *logged-in* user's ID
+      await createAuditLog({
+        action: "CREATE_USER",
+        performedBy: loggedInUser?.email,     // who performed it
+        target: `${newUser.firstName} ${newUser.lastName}`, // which user got created
+        details: { role },
+        userId: loggedInUser?.id             // ✅ logged-in userId
+      });
+
+      res.status(201).json({
+        id: newUser.id,
+        username: newUser.username,
+        email: newUser.email,
+        role: newUser.role,
+        status: newUser.status,
+        firstName: newUser.firstName,
+        lastName: newUser.lastName,
+      });
+    } catch (err: any) {
+      console.error("Failed to create user:", err);
+      res.status(500).json({ message: "Failed to create user", error: err.message });
+    }
+  });
+
+  app.put("/api/users/:id", authenticateToken, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { username, email, firstName, lastName, role, status } = req.body;
+      const loggedInUser = req.user; // ✅ logged-in user from token
+
+      // Update user
+      const updatedUser = await storage.updateUser(id, {
+        username,
+        email,
+        firstName,
+        lastName,
+        role,
+        status,
+      });
+
+      if (!updatedUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // ✅ Audit log
+      await createAuditLog({
+        action: "UPDATE_USER",
+        performedBy: loggedInUser?.email,
+        target: `${updatedUser.firstName} ${updatedUser.lastName}`,
+        details: {
+          updatedFields: { username, email, firstName, lastName, role, status },
+        },
+        userId: loggedInUser?.id,
+      });
+
+      res.json({ message: "User updated successfully", user: updatedUser });
+    } catch (err: any) {
+      console.error("Failed to update user:", err);
+      res
+        .status(500)
+        .json({ message: "Failed to update user", error: err.message });
+    }
+  });
+
 
   app.put("/api/ghats/:id", async (req, res) => {
     try {
@@ -508,7 +598,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const tourModes = Array.from(new Set(progress.map(p => p.tourMode).filter(Boolean)));
 
       // 2️⃣ Get user sessions
-      const sessions = await storage.getUserSessions(userId); // should match your type
+      const sessions = await storage.getUserSessions(userId);
 
       // Sum totalDistance (your type uses totalDistance)
       const totalDistance = sessions.reduce(
@@ -535,11 +625,152 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
 
+  app.delete("/api/users/:id", authenticateToken, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const loggedInUser = req.user; // ✅ logged-in user from JWT
+
+      // Get the user info before deletion
+      const userToDelete = await storage.getUserById(id);
+      if (!userToDelete) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const deleted = await storage.deleteUser(id);
+
+      if (!deleted) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      await createAuditLog({
+        action: "DELETE_USER",
+        performedBy: loggedInUser?.email || "system",
+        target: `${userToDelete.firstName} ${userToDelete.lastName}`,
+        userId: loggedInUser?.id || null,
+        details: { deletedUserId: userToDelete.id },
+      });
+
+      res.json({ message: "User deleted successfully" });
+    } catch (err: any) {
+      console.error("Failed to delete user:", err);
+      res.status(500).json({ message: "Failed to delete user", error: err.message });
+    }
+  });
+
+
+  app.get("/api/audit-logs", async (req, res) => {
+    try {
+      const { userId } = req.query;
+
+      if (!userId) {
+        return res.status(400).json({ message: "userId query parameter is required" });
+      }
+      const userLogs = await db
+        .select()
+        .from(auditLogs)
+        .where(eq(auditLogs.userId, userId as string));
+
+      res.json(userLogs);
+    } catch (err: any) {
+      console.error("Failed to fetch audit logs:", err);
+      res.status(500).json({
+        message: "Failed to fetch audit logs",
+        error: err.message,
+      });
+    }
+  });
+
+  app.post("/api/create/ghat", async (req, res) => {
+    try {
+      const { name, description, latitude, longitude } = req.body;
+
+      if (!name || latitude == null || longitude == null) {
+        return res.status(400).json({ message: "Name, latitude, and longitude are required" });
+      }
+
+      const newGhatData: Partial<Ghat> = {
+        name,
+        description: description || "",
+        latitude: parseFloat(latitude),
+        longitude: parseFloat(longitude),
+        category: "",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        audio_hi: null,
+        audio_en: null,
+        audio_mr: null,
+        audio_gu: null,
+        audio_ta: null,
+        audio_te: null,
+        audio_kn: null,
+        audio_ml: null,
+        audio_or: null,
+        audio_ur: null,
+        audio_fr: null,
+        audio_de: null,
+        audio_es: null,
+        audio_ja: null,
+        audio_ko: null,
+      };
+      if (!storage.addGhat) {
+        return res.status(500).json({ message: "Ghat creation not supported in this storage mode" });
+      }
+      const addedGhat = await storage.addGhat(newGhatData);
+      res.status(201).json({ message: "Ghat added successfully", ghat: addedGhat });
+    } catch (error: any) {
+      console.error("Add ghat error:", error);
+      if (error.code === "23505") {
+        console.error("Duplicate key error. Make sure the 'ghats_id_seq' sequence is in sync.");
+      }
+      res.status(500).json({ message: "Failed to add ghat", error: error.message });
+    }
+  });
+
+  // Edit / Update a ghat by ID
+  app.put("/api/ghats/:id", async (req, res) => {
+    try {
+      const ghatId = parseInt(req.params.id);
+      const updatedData = req.body;
+      const updatedGhat = await storage.updateGhatById(ghatId, updatedData);
+
+      if (!updatedGhat) {
+        return res.status(404).json({ message: "Ghat not found" });
+      }
+
+      res.json({ message: "Ghat updated successfully", ghat: updatedGhat });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ message: "Failed to update ghat" });
+    }
+  });
+
+  // Delete a ghat by ID
+  app.delete("/api/ghats/:id", async (req, res) => {
+    try {
+      const ghatId = parseInt(req.params.id);
+
+      const deleted = await storage.deleteGhatById(ghatId);
+
+      if (!deleted) {
+        return res.status(404).json({ message: "Ghat not found" });
+      }
+
+      res.json({ message: "Ghat deleted successfully" });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ message: "Failed to delete ghat" });
+    }
+  });
+
+
   // User sessions routes
   // Create session
   app.post("/api/sessions", async (req, res) => {
     try {
       const validatedData = insertUserSessionSchema.parse(req.body);
+      if (!validatedData.ghatsVisited) {
+        validatedData.ghatsVisited = [];
+      }
       const session = await storage.createUserSession(validatedData);
       res.json(session);
     } catch (error: any) {
@@ -648,21 +879,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "No sessions found for this user" });
       }
 
-      // Aggregate totals
+      const ghatSet = new Set<number>();
+
       const totals = sessions.reduce(
         (acc, session) => {
-          acc.totalDistance += session.totalDistance || 0;
-          acc.totalTime += session.totalTime || 0;
-          acc.ghatsVisited += session.ghatsVisited || 0;
+          acc.totalDistance += session.totalDistance ?? 0;
+          acc.totalTime += session.totalTime ?? 0;
+
+          let ghats: number[] = [];
+          if (Array.isArray(session.ghatsVisited)) {
+            ghats = session.ghatsVisited;
+          } else if (typeof session.ghatsVisited === "string") {
+            try {
+              ghats = JSON.parse(session.ghatsVisited);
+            } catch { }
+          }
+
+          ghats.forEach((ghatId: number) => ghatSet.add(ghatId));
+
           return acc;
         },
-        { totalDistance: 0, totalTime: 0, ghatsVisited: 0 }
+        { totalDistance: 0, totalTime: 0 }
       );
 
       res.json({
         userId,
         sessionCount: sessions.length,
-        ...totals,
+        totalDistance: totals.totalDistance,
+        totalTime: totals.totalTime,
+        ghatsVisited: Array.from(ghatSet),
+        ghatsVisitedCount: ghatSet.size
       });
     } catch (error) {
       console.error("Failed to fetch user sessions summary:", error);
@@ -684,7 +930,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Update feedback status (admin only)
   app.put("/api/feedback/:id/status", async (req, res) => {
     const { id } = req.params;
-    const { status } = req.body; // approved, hidden, reported
+    const { status } = req.body;
 
     if (!["approved", "hidden", "reported"].includes(status)) {
       return res.status(400).json({ error: "Invalid status" });
@@ -692,7 +938,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     try {
       // Update feedback status using your storage or ORM
-     const updated = await storage.updateFeedbackStatus(id, status);
+      const updated = await storage.updateFeedbackStatus(id, status);
       res.json(updated);
     } catch (error) {
       console.error("Failed to update feedback status:", error);
@@ -876,7 +1122,5 @@ Respond in a warm, respectful manner befitting a spiritual guide. Provide accura
   const httpServer = createServer(app);
   return httpServer;
 }
-function deleteAudioFromS3(key: string) {
-  throw new Error("Function not implemented.");
-}
+
 

@@ -13,6 +13,7 @@ import {
   type InsertAudioContent,
   type User as SchemaUser,
   type InsertUser as SchemaInsertUser,
+  ghats,
 } from './shared/schema';
 import { IStorage, User, Role } from './storage';
 import bcrypt from 'bcryptjs';
@@ -22,13 +23,14 @@ export class DatabaseStorage implements IStorage {
   // ---------------------
   // Users
   // ---------------------
-  async getAllUsers(): Promise<Pick<User, 'id' | 'username' | 'firstName' | 'lastName' | 'email' | 'createdAt' | 'role'>[]> {
+  async getAllUsers(): Promise<Pick<User, 'id' | 'username' | 'firstName' | 'lastName' | 'email' | 'createdAt' | 'role'|'status'>[]> {
     const results = await db.select({
       id: schema.users.id,
       username: schema.users.username,
       firstName: schema.users.firstName,
       lastName: schema.users.lastName,
       email: schema.users.email,
+      status:schema.users.status,
       createdAt: schema.users.createdAt,
       role: schema.users.role
     })
@@ -40,6 +42,7 @@ export class DatabaseStorage implements IStorage {
       firstName: u.firstName ?? null,
       lastName: u.lastName ?? null,
       email: u.email,
+      status:u.status,
       createdAt: u.createdAt ?? new Date(),
       role: u.role as Role | null
     }));
@@ -57,6 +60,57 @@ export class DatabaseStorage implements IStorage {
       .limit(1);
     return results[0];
   }
+
+  async addGhat(ghat: Partial<Ghat>): Promise<Ghat> {
+  // Provide defaults for NOT NULL columns
+  const newGhatData: Partial<Ghat> = {
+    name: ghat.name ?? "Unnamed Ghat",
+    hindiName: ghat.hindiName ?? "अज्ञात घाट",
+    description: ghat.description ?? "",
+    latitude: ghat.latitude ?? 0,
+    longitude: ghat.longitude ?? 0,
+    category: ghat.category ?? "",
+    cloudUrl: ghat.cloudUrl ?? null,
+    imageUrl: ghat.imageUrl ?? null,
+    significance: ghat.significance ?? null,
+    timings: ghat.timings ?? null,
+    accessibility: ghat.accessibility ?? null,
+    nearbyAttractions: ghat.nearbyAttractions ?? null,
+    boundary: ghat.boundary ?? null,
+    area: ghat.area ?? null,
+    location: ghat.location ?? null,
+    audio_hi: ghat.audio_hi ?? null,
+    audio_en: ghat.audio_en ?? null,
+    audio_mr: ghat.audio_mr ?? null,
+    audio_gu: ghat.audio_gu ?? null,
+    audio_ta: ghat.audio_ta ?? null,
+    audio_te: ghat.audio_te ?? null,
+    audio_kn: ghat.audio_kn ?? null,
+    audio_ml: ghat.audio_ml ?? null,
+    audio_or: ghat.audio_or ?? null,
+    audio_ur: ghat.audio_ur ?? null,
+    audio_fr: ghat.audio_fr ?? null,
+    audio_de: ghat.audio_de ?? null,
+    audio_es: ghat.audio_es ?? null,
+    audio_ja: ghat.audio_ja ?? null,
+    audio_ko: ghat.audio_ko ?? null,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+
+  const [newGhat] = await db.insert(schema.ghats).values(newGhatData).returning();
+
+  return newGhat;
+}
+
+async deleteGhatById(ghatId: number): Promise<boolean> {
+  const [deleted] = await db
+    .delete(ghats) // <- your schema table
+    .where(eq(ghats.id, ghatId))
+    .returning();
+
+  return !!deleted;
+}
 
   async getGhatsByCategory(category: string): Promise<Ghat[]> {
     return await db.select()
@@ -253,14 +307,6 @@ async updateFeedbackStatus(
       .where(eq(schema.audioContent.language, language));
   }
 
-  // Additional helper methods for initial data
-  // async createGhat(ghat: InsertGhat): Promise<Ghat> {
-  //   const results = await db.insert(schema.ghats)
-  //     .values(ghat)
-  //     .returning();
-  //   return results[0];
-  // }
-
   async createAudioContent(audio: InsertAudioContent): Promise<AudioContent> {
     const results = await db.insert(schema.audioContent)
       .values(audio)
@@ -325,13 +371,61 @@ async updateFeedbackStatus(
     };
   }
 
+async updateUser(
+  id: string,
+  updates: Partial<{
+    username: string;
+    email: string;
+    firstName: string | null;
+    lastName: string | null;
+    role: Role;
+    status: "active" | "inactive" | "suspended";
+  }>
+): Promise<User | undefined> {
+  const [updated] = await db
+    .update(schema.users)
+    .set({
+      ...updates,
+      updatedAt: new Date(),
+    })
+    .where(eq(schema.users.id, id))
+    .returning();
+
+  if (!updated) return undefined;
+
+  return {
+    id: updated.id,
+    username: updated.username,
+    email: updated.email,
+    passwordHash: updated.passwordHash,
+    role: updated.role as Role | null,
+    status: updated.status,
+    createdAt: updated.createdAt ?? new Date(),
+    updatedAt: updated.updatedAt ?? new Date(),
+    firstName: updated.firstName ?? null,
+    lastName: updated.lastName ?? null,
+    avatarUrl: updated.avatarUrl ?? null,
+    isEmailVerified: updated.isEmailVerified ?? false,
+    preferences: updated.preferences ?? null,
+    lastLoginAt: updated.lastLoginAt ?? null,
+  };
+}
+
+async deleteUser(id: string): Promise<boolean> {
+  const [deleted] = await db
+    .delete(schema.users)
+    .where(eq(schema.users.id, id))
+    .returning();
+
+  return !!deleted;
+}
 
   async getUserById(userId: string): Promise<User | undefined> {
     const results = await db.select().from(schema.users).where(eq(schema.users.id, userId)).limit(1);
     if (!results[0]) return undefined;
 
     const validStatuses: User['status'][] = ['active', 'inactive', 'suspended'];
-    const validRoles: Role[] = ['admin', 'editor', 'viewer'];
+    const validRoles: Role[] = ['Admin', 'Editor', 'Viewer'];
 
     return {
       ...results[0],
@@ -354,7 +448,7 @@ async updateFeedbackStatus(
     const dbUser = results[0];
 
     const validStatuses: User['status'][] = ['active', 'inactive', 'suspended'];
-    const validRoles: Role[] = ['admin', 'editor', 'viewer'];
+    const validRoles: Role[] = ['Admin', 'Editor', 'Viewer'];
 
     return {
       id: dbUser.id,

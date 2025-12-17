@@ -2,8 +2,8 @@
   "compilerOptions": {
     "target": "ES2020",
     "module": "CommonJS",
-    "rootDir": "./server",          // only backend source
-    "outDir": "./dist/server",
+   "rootDir": "./",
+"outDir": "./dist",
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
@@ -15,6 +15,6 @@
       "@shared/*": ["shared/*"]
     }
   },
-  "include": ["server/**/*", "shared/**/*"],  // only backend/shared
+  "include": ["**/*.ts"], 
   "exclude": ["node_modules", "dist", "**/*.test.ts", "../vite.config.ts"]
 }
